@@ -1,0 +1,28 @@
+---
+description: Python and FastAPI conventions
+globs: "**/*.py"
+alwaysApply: false
+---
+
+# Python / FastAPI Conventions
+
+- Use `src/sports_search/` package layout; run app with `uvicorn sports_search.main:app`
+- Async endpoints and async SQLAlchemy sessions
+- Pydantic v2 models in `models/schemas.py`; SQLAlchemy models in `db/models.py`
+- Settings via `pydantic-settings` (`config.py`), never hardcode secrets
+- Type hints on all public functions
+- Keep pipeline stages in `pipeline/` as independent classes with narrow interfaces
+
+## Error handling
+
+```python
+# ✅ Raise HTTPException at API layer; let services raise domain errors
+raise HTTPException(status_code=503, detail="Database unavailable")
+
+# ❌ Bare except or silent failures
+```
+
+## Adding features
+
+- New search backend → implement `SearchService` protocol, don't change pipeline orchestration
+- New result type → extend `ResultComposer`, not the API route

@@ -1,0 +1,14 @@
+---
+description: Lightweight git and PR workflow
+alwaysApply: true
+---
+
+# Git / PR Workflow
+
+- Use short-lived branches: `feat/*`, `fix/*`, `chore/*`
+- Keep each PR focused on one concern
+- Never commit secrets (`.env`, credentials, keys)
+- Prefer small commits with clear intent (`feat:`, `fix:`, `docs:`)
+- Before opening PR, include manual test steps and observed results
+- For risky changes (DB schema, auth, infra), mention rollback notes in PR
+- Do not force-push shared branches unless explicitly agreed

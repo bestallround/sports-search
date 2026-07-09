@@ -1,0 +1,34 @@
+---
+description: Sports search project goals and architecture
+alwaysApply: true
+---
+
+# Sports Search — Project Overview
+
+Autonomous sports search service (Google-like). Separate from the existing keyword-based service.
+
+## Stack
+
+- Python 3.12, FastAPI, SQLAlchemy 2.0 (async), PostgreSQL
+- Mobile-only clients (Android/iOS) — no web frontend in this repo
+- AWS target: Elastic Beanstalk, S3, Cognito (not wired in prototype)
+
+## Search Pipeline (4 stages — keep modules separate)
+
+```
+Query Understanding → Search → Rerank → Compose
+```
+
+- **Phase 1 (current):** LLM stub, PostgreSQL FTS, pass-through rerank, flat JSON results
+- **Phase 2+:** intent classification, pgvector, Entity DB, typed cards, live data
+
+## Data
+
+- Static knowledge: Wikipedia sports articles → `documents` table
+- Live sports data: not in prototype; add via Entity DB path later
+
+## Principles
+
+- Minimize scope per change; extend pipeline stages, don't rewrite them
+- `SearchService` is swappable (PostgreSQL now, OpenSearch later if needed)
+- Korean search: LLM extracts keywords; PostgreSQL uses `simple` FTS + `pg_trgm`

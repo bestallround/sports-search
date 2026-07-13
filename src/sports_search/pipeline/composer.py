@@ -5,6 +5,7 @@ from sports_search.models.schemas import (
     SearchResultItem,
     UnderstoodQuery,
 )
+from sports_search.pipeline.card_fields import enrich_card_fields
 
 MAX_CARDS = 5
 
@@ -17,14 +18,6 @@ def _map_doc_type_to_card_type(doc_type: str | None) -> str:
     if doc_type == "match":
         return "match_card"
     return "article_card"
-
-
-def _card_fields(item: SearchResultItem) -> dict:
-    if item.fields:
-        return dict(item.fields)
-    if item.doc_type:
-        return {"doc_type": item.doc_type}
-    return {}
 
 
 class ResultComposer:
@@ -47,7 +40,7 @@ class ResultComposer:
                 summary=item.snippet,
                 source_url=item.url,
                 score=item.score,
-                fields=_card_fields(item),
+                fields=enrich_card_fields(item),
             )
             for index, item in enumerate(results[:MAX_CARDS])
         ]

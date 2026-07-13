@@ -139,7 +139,7 @@ src/sports_search/
   api/routes/       # FastAPI routers
   db/               # SQLAlchemy models + session
   models/           # Pydantic schemas
-  pipeline/         # Search pipeline stages
+  pipeline/         # Search pipeline stages (router, composer, card_fields)
   config.py
   main.py
 scripts/

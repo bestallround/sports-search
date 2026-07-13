@@ -163,6 +163,8 @@ Current `documents` table maps to cards like this:
 Temporary rule:
 - Until entity extraction improves, non-player/team/match docs use `article_card`.
 - `EntitySearchService` currently returns one mock `match` result for `live_match` / `recent_matches`.
+- Player/team card `fields` are enriched from snippet heuristics in Phase D prototype
+  (`team`, `position`, `nationality`, `league`, `country` when detectable).
 
 ## Client rendering contract
 

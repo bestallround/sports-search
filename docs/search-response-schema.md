@@ -156,11 +156,13 @@ Current `documents` table maps to cards like this:
 |------------|-----------|
 | `player` | `player_card` |
 | `team` | `team_card` |
-| `league`, `competition` | `team_card` or `article_card` (temporary) |
+| `match` | `match_card` |
+| `league`, `competition` | `article_card` (temporary) |
 | `article` (default) | `article_card` |
 
 Temporary rule:
-- Until entity extraction improves, non-player/team docs use `article_card`.
+- Until entity extraction improves, non-player/team/match docs use `article_card`.
+- `EntitySearchService` currently returns one mock `match` result for `live_match` / `recent_matches`.
 
 ## Client rendering contract
 

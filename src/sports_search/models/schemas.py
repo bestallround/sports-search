@@ -20,6 +20,7 @@ class SearchResultItem(BaseModel):
     score: float
     url: str | None = None
     doc_type: str | None = None
+    fields: dict = Field(default_factory=dict)
 
 
 class SearchCard(BaseModel):

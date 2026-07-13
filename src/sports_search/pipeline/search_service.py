@@ -22,11 +22,58 @@ class SearchService(Protocol):
 
 
 class EntitySearchService:
-    """Prototype stub for live/recent match retrieval via Entity DB."""
+    """Prototype mock for live/recent match retrieval via Entity DB.
+
+    Returns a single match_card-ready result so mobile clients can demo
+    live/recent intents before a real sports API is wired.
+    """
 
     async def search(
         self, session: AsyncSession, understood: UnderstoodQuery
     ) -> list[SearchResultItem]:
+        if understood.intent == "live_match":
+            return [
+                SearchResultItem(
+                    title="토트넘 vs 맨시티",
+                    snippet="프리미어리그 · 진행 중 (mock)",
+                    score=1.0,
+                    doc_type="match",
+                    fields={
+                        "status": "live",
+                        "minute": 67,
+                        "home_team": "토트넘",
+                        "away_team": "맨시티",
+                        "home_score": 2,
+                        "away_score": 1,
+                        "started_at": "2026-07-10T14:00:00+09:00",
+                    },
+                )
+            ]
+
+        if understood.intent == "recent_matches":
+            entity_name = (
+                understood.entities[0].name
+                if understood.entities
+                else (understood.keywords[0] if understood.keywords else "팀")
+            )
+            return [
+                SearchResultItem(
+                    title=f"{entity_name} · 최근 경기 (mock)",
+                    snippet="프리미어리그 · 종료 (mock)",
+                    score=0.95,
+                    doc_type="match",
+                    fields={
+                        "status": "finished",
+                        "minute": 90,
+                        "home_team": entity_name,
+                        "away_team": "아스널",
+                        "home_score": 1,
+                        "away_score": 1,
+                        "started_at": "2026-07-08T21:00:00+09:00",
+                    },
+                )
+            ]
+
         return []
 
 

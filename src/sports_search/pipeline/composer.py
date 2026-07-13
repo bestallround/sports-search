@@ -14,7 +14,17 @@ def _map_doc_type_to_card_type(doc_type: str | None) -> str:
         return "player_card"
     if doc_type == "team":
         return "team_card"
+    if doc_type == "match":
+        return "match_card"
     return "article_card"
+
+
+def _card_fields(item: SearchResultItem) -> dict:
+    if item.fields:
+        return dict(item.fields)
+    if item.doc_type:
+        return {"doc_type": item.doc_type}
+    return {}
 
 
 class ResultComposer:
@@ -32,12 +42,12 @@ class ResultComposer:
         cards = [
             SearchCard(
                 type=_map_doc_type_to_card_type(item.doc_type),
-                id=f"doc:{index}",
+                id=f"doc:{index}" if item.doc_type != "match" else f"match:{index}",
                 title=item.title,
                 summary=item.snippet,
                 source_url=item.url,
                 score=item.score,
-                fields={"doc_type": item.doc_type} if item.doc_type else {},
+                fields=_card_fields(item),
             )
             for index, item in enumerate(results[:MAX_CARDS])
         ]

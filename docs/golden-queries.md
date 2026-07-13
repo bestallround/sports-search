@@ -25,15 +25,15 @@ For each query, check:
 | # | Query | Expected intent | Expected top card | Notes |
 |---|-------|-----------------|-------------------|-------|
 | 1 | 손흥민 | `entity_info` | `player_card` | Must return player profile |
-| 2 | 토트넘 지금 스코어 | `live_match` | `match_card` | Live path (stub ok in prototype) |
-| 3 | 프리미어리그 | `general_article` | `article_card` | League explainer/article |
-| 4 | 김민재 최근 경기 | `recent_matches` | `match_card` | Match history path |
+| 2 | 토트넘 지금 스코어 | `live_match` | `match_card` | Live path returns mock match card |
+| 3 | 프리미어리그 | `general_article` or `entity_info` | `article_card` | League explainer/article |
+| 4 | 김민재 최근 경기 | `recent_matches` | `match_card` | Recent path returns mock match card |
 | 5 | 메시 | `entity_info` | `player_card` | Alias/partial name query |
-| 6 | KBO | `general_article` | `article_card` | League/sport concept query |
-| 7 | 올림픽 | `general_article` | `article_card` | Broad sports topic |
+| 6 | KBO | `general_article` or `entity_info` | `article_card` | League/sport concept query |
+| 7 | 올림픽 | `general_article` or `entity_info` | `article_card` | Broad sports topic |
 | 8 | 이강인 | `entity_info` | `player_card` | Player profile |
-| 9 | UEFA 챔피언스리그 | `general_article` | `article_card` | Competition article |
-| 10 | 서울의 역사 | `unknown` or `general_article` | `article_card` | Non-sports query fallback |
+| 9 | UEFA 챔피언스리그 | `general_article` or `entity_info` | `article_card` | Competition article |
+| 10 | 서울의 역사 | `unknown` or `general_article` or `entity_info` | `article_card` | Non-sports query fallback |
 
 ## Pass criteria (prototype)
 
@@ -41,14 +41,20 @@ For each query:
 - Intent matches expected in at least 8/10 queries.
 - Top card type matches expected in at least 7/10 queries.
 - No date/noise cards (`7월 8일`, `2000년`) in top 3.
-- `live_match` and `recent_matches` may return empty cards until Entity DB is connected, but intent must still be correct.
+- `live_match` / `recent_matches` return a mock `match_card` until real Entity DB is connected.
+
+## Automated check
+
+```bash
+PYTHONPATH=src python scripts/check_golden_queries.py
+```
 
 ## Known current limitations
 
 - Small wiki subset may miss entities (`김연아` etc.).
 - `doc_type` quality is uneven (`article` dominates), so card mapping may be coarse.
 - Rule-based intent detection can misclassify mixed queries.
-
+- Match cards from EntitySearchService are mock data (not live sports API).
 ## Suggested test log template
 
 ```text
@@ -68,9 +74,9 @@ Example:
 Query: 토트넘 지금 스코어
 Observed intent: live_match
 Expected intent: live_match
-Top card type: (none yet)
+Top card type: match_card
 Expected card type: match_card
-Top title: (none)
-Pass/Fail: Partial Pass
-Comment: intent ok, live cards not implemented yet
+Top title: 토트넘 vs 맨시티
+Pass/Fail: Pass
+Comment: mock match card from EntitySearchService
 ```

@@ -60,11 +60,21 @@ curl -s -X POST http://localhost:8000/search \
 ```
 POST /search
   → QueryUnderstandingService   (rule-based; optional OpenAI)
-  → PostgresSearchService       (FTS + pg_trgm)
+  → SearchRouter                (static vs entity_live/entity_matches)
+  → PostgresSearchService / EntitySearchService (mock match for live/recent)
   → RerankerService             (pass-through)
-  → ResultComposer              (flat JSON)
+  → ResultComposer              (cards + legacy results)
 ```
 
+## Golden query check
+
+```bash
+# Requires PostgreSQL running + sample/wiki data imported
+PYTHONPATH=src python scripts/check_golden_queries.py
+```
+
+Checks the 10 queries in `docs/golden-queries.md` for intent and top card type.
+Default pass thresholds: intent >= 8/10, top card >= 7/10.
 ## Optional: LLM query understanding
 
 Set `OPENAI_API_KEY` in `.env` to enable OpenAI-based query parsing instead of the rule-based fallback.
@@ -135,6 +145,7 @@ src/sports_search/
 scripts/
   convert_wiki_xml_to_jsonl.py
   import_documents_jsonl.py
+  check_golden_queries.py
   seed_sample_data.py
   init_db.sql
 data/

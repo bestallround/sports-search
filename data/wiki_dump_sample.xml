@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/" version="0.11" xml:lang="ko">
+  <page>
+    <title>손흥민</title>
+    <ns>0</ns>
+    <id>1</id>
+    <revision>
+      <id>11</id>
+      <text xml:space="preserve">'''손흥민'''은 대한민국의 축구 선수다. [[토트넘 홋스퍼 FC]]에서 활약한다. [[Category:대한민국의 축구 선수]]</text>
+    </revision>
+  </page>
+  <page>
+    <title>서울의 역사</title>
+    <ns>0</ns>
+    <id>2</id>
+    <revision>
+      <id>12</id>
+      <text xml:space="preserve">서울의 역사에 대한 일반 문서다. 스포츠 내용은 거의 없다.</text>
+    </revision>
+  </page>
+  <page>
+    <title>프리미어리그</title>
+    <ns>0</ns>
+    <id>3</id>
+    <revision>
+      <id>13</id>
+      <text xml:space="preserve">프리미어리그는 잉글랜드 최상위 축구 리그다. [[Category:축구 리그]]</text>
+    </revision>
+  </page>
+</mediawiki>

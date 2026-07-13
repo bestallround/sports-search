@@ -11,6 +11,7 @@ class UnderstoodQuery(BaseModel):
     keywords: list[str] = Field(default_factory=list)
     entities: list[Entity] = Field(default_factory=list)
     intent: str = "entity_info"
+    confidence: float | None = None
 
 
 class SearchResultItem(BaseModel):
@@ -19,6 +20,24 @@ class SearchResultItem(BaseModel):
     score: float
     url: str | None = None
     doc_type: str | None = None
+    fields: dict = Field(default_factory=dict)
+
+
+class SearchCard(BaseModel):
+    type: str
+    id: str | None = None
+    title: str
+    summary: str
+    source_url: str | None = None
+    score: float | None = None
+    fields: dict = Field(default_factory=dict)
+
+
+class SearchMeta(BaseModel):
+    schema_version: str = "v1"
+    sources: list[str] = Field(default_factory=list)
+    took_ms: int = 0
+    route: str | None = None
 
 
 class SearchRequest(BaseModel):
@@ -28,7 +47,9 @@ class SearchRequest(BaseModel):
 class SearchResponse(BaseModel):
     query: str
     understood: UnderstoodQuery
-    results: list[SearchResultItem]
+    cards: list[SearchCard] = Field(default_factory=list)
+    results: list[SearchResultItem] = Field(default_factory=list)
+    meta: SearchMeta = Field(default_factory=SearchMeta)
 
 
 class HealthResponse(BaseModel):

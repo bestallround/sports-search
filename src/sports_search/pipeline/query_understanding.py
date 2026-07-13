@@ -11,6 +11,16 @@ LIVE_INTENT_PATTERNS = [
     r"live|score|now",
 ]
 
+RECENT_INTENT_PATTERNS = [
+    r"최근|지난|어제|지난주",
+    r"recent|last",
+]
+
+GENERAL_INTENT_PATTERNS = [
+    r"란$|이란$|란\?|이란\?",
+    r"무엇|뭐야|what is",
+]
+
 
 class QueryUnderstandingService:
     """Extracts keywords and entities from a raw search query.
@@ -25,10 +35,18 @@ class QueryUnderstandingService:
             return await self._analyze_with_llm(stripped)
         return self._analyze_with_rules(stripped)
 
+    def _detect_intent(self, query: str) -> str:
+        if any(re.search(p, query, re.IGNORECASE) for p in LIVE_INTENT_PATTERNS):
+            return "live_match"
+        if any(re.search(p, query, re.IGNORECASE) for p in RECENT_INTENT_PATTERNS):
+            if re.search(r"경기|매치|game|match", query, re.IGNORECASE):
+                return "recent_matches"
+        if any(re.search(p, query, re.IGNORECASE) for p in GENERAL_INTENT_PATTERNS):
+            return "general_article"
+        return "entity_info"
+
     def _analyze_with_rules(self, query: str) -> UnderstoodQuery:
-        intent = "live_score" if any(
-            re.search(p, query, re.IGNORECASE) for p in LIVE_INTENT_PATTERNS
-        ) else "entity_info"
+        intent = self._detect_intent(query)
 
         # Drop common Korean particles/question words for keyword extraction.
         cleaned = re.sub(
@@ -52,7 +70,7 @@ class QueryUnderstandingService:
         prompt = (
             "Analyze this sports search query. Return JSON only with keys: "
             'keywords (string[]), entities ({type, name}[]), intent '
-            '(one of: entity_info, live_score, recent_matches, past_match). '
+            '(one of: entity_info, live_match, recent_matches, general_article, unknown). '
             f'Query: "{query}"'
         )
         async with httpx.AsyncClient(timeout=15.0) as client:

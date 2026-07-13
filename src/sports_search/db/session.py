@@ -20,7 +20,8 @@ async def init_db() -> None:
                 CREATE OR REPLACE FUNCTION documents_search_vector_update() RETURNS trigger AS $$
                 BEGIN
                     NEW.search_vector :=
-                        to_tsvector('simple', coalesce(NEW.title, '') || ' ' || coalesce(NEW.body, ''));
+                        setweight(to_tsvector('simple', coalesce(NEW.title, '')), 'A') ||
+                        setweight(to_tsvector('simple', coalesce(NEW.body, '')), 'B');
                     RETURN NEW;
                 END
                 $$ LANGUAGE plpgsql;

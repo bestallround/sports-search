@@ -8,3 +8,7 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+
+# Large / generated wiki data (keep samples tracked)
+data/kowiki-*.xml
+data/wiki_converted.jsonl

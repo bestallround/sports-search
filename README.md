@@ -35,6 +35,11 @@ API docs: http://localhost:8000/docs
 - See `docs/git-workflow.md` for branch, commit, and PR conventions.
 - Use `.github/pull_request_template.md` when opening PRs.
 
+## Design docs (Phase B + C)
+
+- `docs/search-response-schema.md` — intent taxonomy and card response schema
+- `docs/golden-queries.md` — 10-query manual evaluation set
+
 ## Endpoints
 
 | Method | Path | Description |
@@ -55,14 +60,90 @@ curl -s -X POST http://localhost:8000/search \
 ```
 POST /search
   → QueryUnderstandingService   (rule-based; optional OpenAI)
-  → PostgresSearchService       (FTS + pg_trgm)
+  → SearchRouter                (static vs entity_live/entity_matches)
+  → PostgresSearchService / EntitySearchService (mock match for live/recent)
   → RerankerService             (pass-through)
-  → ResultComposer              (flat JSON)
+  → ResultComposer              (cards + legacy results)
 ```
 
+## Golden query check
+
+```bash
+# Requires PostgreSQL running + sample/wiki data imported
+PYTHONPATH=src python scripts/check_golden_queries.py
+```
+
+Checks the 10 queries in `docs/golden-queries.md` for intent and top card type.
+Default pass thresholds: intent >= 8/10, top card >= 7/10.
 ## Optional: LLM query understanding
 
 Set `OPENAI_API_KEY` in `.env` to enable OpenAI-based query parsing instead of the rule-based fallback.
+
+## Search ranking (title boost)
+
+Prototype ranking prefers title matches:
+
+- FTS: `setweight(title=A, body=B)`
+- Score: title similarity ×3 + body similarity ×0.5 + FTS rank + exact/contains bonuses
+
+After changing FTS weights, rebuild existing rows once:
+
+```bash
+PYTHONPATH=src python scripts/reindex_search_vectors.py
+```
+
+## Import Wikipedia-like JSONL data
+
+Use this importer to load larger datasets into the `documents` table.
+
+Expected JSONL object shape (one JSON object per line):
+
+```json
+{"title":"...", "body":"...", "url":"...", "doc_type":"..."}
+```
+
+Commands:
+
+```bash
+# Dry run (validate + count only)
+PYTHONPATH=src python scripts/import_documents_jsonl.py \
+  --file data/wiki_sample.jsonl --dry-run
+
+# Actual import
+PYTHONPATH=src python scripts/import_documents_jsonl.py \
+  --file data/wiki_sample.jsonl
+```
+
+Notes:
+- `title` and `body` are required.
+- `url` or `source_url` are accepted.
+- Duplicate titles already in DB are skipped.
+
+## Convert Wikipedia XML dump to JSONL
+
+Use this converter before import when your source is a MediaWiki XML dump.
+
+```bash
+# 1) Convert wiki XML to JSONL
+python scripts/convert_wiki_xml_to_jsonl.py \
+  --input data/wiki_dump_sample.xml \
+  --output data/wiki_converted.jsonl
+
+# 2) Dry-run import check
+PYTHONPATH=src python scripts/import_documents_jsonl.py \
+  --file data/wiki_converted.jsonl --dry-run
+
+# 3) Actual import
+PYTHONPATH=src python scripts/import_documents_jsonl.py \
+  --file data/wiki_converted.jsonl
+```
+
+Converter behavior (MVP):
+- Parses only main namespace pages (`ns=0`)
+- Skips redirect pages
+- Skips noise pages (date/year/list/disambiguation titles)
+- Keeps sports-related pages using title/category keyword matching
+- Cleans basic wiki markup into plain text body
 
 ## Project layout
 
@@ -71,10 +152,17 @@ src/sports_search/
   api/routes/       # FastAPI routers
   db/               # SQLAlchemy models + session
   models/           # Pydantic schemas
-  pipeline/         # Search pipeline stages
+  pipeline/         # Search pipeline stages (router, composer, card_fields)
   config.py
   main.py
 scripts/
+  convert_wiki_xml_to_jsonl.py
+  import_documents_jsonl.py
+  check_golden_queries.py
+  reindex_search_vectors.py
   seed_sample_data.py
   init_db.sql
+data/
+  wiki_dump_sample.xml
+  wiki_sample.jsonl
 ```

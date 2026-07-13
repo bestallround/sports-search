@@ -79,6 +79,19 @@ Default pass thresholds: intent >= 8/10, top card >= 7/10.
 
 Set `OPENAI_API_KEY` in `.env` to enable OpenAI-based query parsing instead of the rule-based fallback.
 
+## Search ranking (title boost)
+
+Prototype ranking prefers title matches:
+
+- FTS: `setweight(title=A, body=B)`
+- Score: title similarity ×3 + body similarity ×0.5 + FTS rank + exact/contains bonuses
+
+After changing FTS weights, rebuild existing rows once:
+
+```bash
+PYTHONPATH=src python scripts/reindex_search_vectors.py
+```
+
 ## Import Wikipedia-like JSONL data
 
 Use this importer to load larger datasets into the `documents` table.
@@ -146,6 +159,7 @@ scripts/
   convert_wiki_xml_to_jsonl.py
   import_documents_jsonl.py
   check_golden_queries.py
+  reindex_search_vectors.py
   seed_sample_data.py
   init_db.sql
 data/

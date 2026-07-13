@@ -10,5 +10,12 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-4o-mini"
     search_limit: int = 10
 
+    # Search ranking weights (prototype title-boost tuning)
+    title_similarity_weight: float = 3.0
+    body_similarity_weight: float = 0.5
+    fts_rank_weight: float = 1.0
+    title_exact_bonus: float = 5.0
+    title_contains_bonus: float = 1.5
+
 
 settings = Settings()

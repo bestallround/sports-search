@@ -35,6 +35,11 @@ API docs: http://localhost:8000/docs
 - See `docs/git-workflow.md` for branch, commit, and PR conventions.
 - Use `.github/pull_request_template.md` when opening PRs.
 
+## Design docs (Phase B + C)
+
+- `docs/search-response-schema.md` — intent taxonomy and card response schema
+- `docs/golden-queries.md` — 10-query manual evaluation set
+
 ## Endpoints
 
 | Method | Path | Description |
@@ -64,6 +69,59 @@ POST /search
 
 Set `OPENAI_API_KEY` in `.env` to enable OpenAI-based query parsing instead of the rule-based fallback.
 
+## Import Wikipedia-like JSONL data
+
+Use this importer to load larger datasets into the `documents` table.
+
+Expected JSONL object shape (one JSON object per line):
+
+```json
+{"title":"...", "body":"...", "url":"...", "doc_type":"..."}
+```
+
+Commands:
+
+```bash
+# Dry run (validate + count only)
+PYTHONPATH=src python scripts/import_documents_jsonl.py \
+  --file data/wiki_sample.jsonl --dry-run
+
+# Actual import
+PYTHONPATH=src python scripts/import_documents_jsonl.py \
+  --file data/wiki_sample.jsonl
+```
+
+Notes:
+- `title` and `body` are required.
+- `url` or `source_url` are accepted.
+- Duplicate titles already in DB are skipped.
+
+## Convert Wikipedia XML dump to JSONL
+
+Use this converter before import when your source is a MediaWiki XML dump.
+
+```bash
+# 1) Convert wiki XML to JSONL
+python scripts/convert_wiki_xml_to_jsonl.py \
+  --input data/wiki_dump_sample.xml \
+  --output data/wiki_converted.jsonl
+
+# 2) Dry-run import check
+PYTHONPATH=src python scripts/import_documents_jsonl.py \
+  --file data/wiki_converted.jsonl --dry-run
+
+# 3) Actual import
+PYTHONPATH=src python scripts/import_documents_jsonl.py \
+  --file data/wiki_converted.jsonl
+```
+
+Converter behavior (MVP):
+- Parses only main namespace pages (`ns=0`)
+- Skips redirect pages
+- Skips noise pages (date/year/list/disambiguation titles)
+- Keeps sports-related pages using title/category keyword matching
+- Cleans basic wiki markup into plain text body
+
 ## Project layout
 
 ```
@@ -75,6 +133,11 @@ src/sports_search/
   config.py
   main.py
 scripts/
+  convert_wiki_xml_to_jsonl.py
+  import_documents_jsonl.py
   seed_sample_data.py
   init_db.sql
+data/
+  wiki_dump_sample.xml
+  wiki_sample.jsonl
 ```

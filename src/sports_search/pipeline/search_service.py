@@ -21,16 +21,21 @@ class SearchService(Protocol):
     ) -> list[SearchResultItem]: ...
 
 
+class EntitySearchService:
+    """Prototype stub for live/recent match retrieval via Entity DB."""
+
+    async def search(
+        self, session: AsyncSession, understood: UnderstoodQuery
+    ) -> list[SearchResultItem]:
+        return []
+
+
 class PostgresSearchService:
     """PostgreSQL full-text + trigram search for static documents."""
 
     async def search(
         self, session: AsyncSession, understood: UnderstoodQuery
     ) -> list[SearchResultItem]:
-        if understood.intent == "live_score":
-            # Live data path is not implemented yet; return empty for prototype.
-            return []
-
         search_text = " ".join(understood.keywords) or understood.original_query
         ts_query = func.plainto_tsquery("simple", search_text)
 

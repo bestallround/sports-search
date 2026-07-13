@@ -1,27 +1,59 @@
+import time
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sports_search.models.schemas import SearchResponse
 from sports_search.pipeline.composer import ResultComposer
 from sports_search.pipeline.query_understanding import QueryUnderstandingService
 from sports_search.pipeline.reranker import RerankerService
-from sports_search.pipeline.search_service import PostgresSearchService, SearchService
+from sports_search.pipeline.router import RouteTarget, SearchRouter
+from sports_search.pipeline.search_service import (
+    EntitySearchService,
+    PostgresSearchService,
+    SearchService,
+)
 
 
 class SearchPipeline:
     def __init__(
         self,
         query_understanding: QueryUnderstandingService | None = None,
-        search: SearchService | None = None,
+        router: SearchRouter | None = None,
+        static_search: SearchService | None = None,
+        entity_search: SearchService | None = None,
         reranker: RerankerService | None = None,
         composer: ResultComposer | None = None,
     ) -> None:
         self.query_understanding = query_understanding or QueryUnderstandingService()
-        self.search_service = search or PostgresSearchService()
+        self.router = router or SearchRouter()
+        self.static_search = static_search or PostgresSearchService()
+        self.entity_search = entity_search or EntitySearchService()
         self.reranker = reranker or RerankerService()
         self.composer = composer or ResultComposer()
 
     async def search(self, session: AsyncSession, query: str) -> SearchResponse:
+        started = time.perf_counter()
         understood = await self.query_understanding.analyze(query)
-        candidates = await self.search_service.search(session, understood)
+        route = self.router.route(understood)
+        sources: list[str] = []
+
+        if route in (RouteTarget.ENTITY_LIVE, RouteTarget.ENTITY_MATCHES):
+            candidates = await self.entity_search.search(session, understood)
+            sources.append("entity_db")
+            if not candidates:
+                candidates = await self.static_search.search(session, understood)
+                sources.append("postgres_documents")
+        else:
+            candidates = await self.static_search.search(session, understood)
+            sources.append("postgres_documents")
+
         ranked = await self.reranker.rerank(candidates, understood)
-        return self.composer.compose(understood, ranked)
+        took_ms = int((time.perf_counter() - started) * 1000)
+
+        return self.composer.compose(
+            understood,
+            ranked,
+            route=route.value,
+            sources=sources,
+            took_ms=took_ms,
+        )

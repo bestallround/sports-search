@@ -64,7 +64,7 @@ POST /search
   → SearchRouter                (static vs entity_live/entity_matches)
   → EntityProfileSearchService  (entity_info → entities/aliases)
      / PostgresSearchService    (documents FTS fallback)
-     / EntitySearchService      (mock match for live/recent)
+     / EntityMatchSearchService   (matches table for live/recent)
   → RerankerService             (pass-through)
   → ResultComposer              (cards + legacy results)
 ```
@@ -176,6 +176,17 @@ PYTHONPATH=src python scripts/sync_entities_from_documents.py
 - Idempotent; safe to re-run after larger wiki imports
 - `entity_info` search hits entities first, then documents FTS fallback
 
+## Upsert matches (Phase E)
+
+After entities exist, load live/recent rows via JSONL adapter:
+
+```bash
+PYTHONPATH=src python scripts/upsert_matches_jsonl.py \
+  --file data/matches_sample.jsonl
+```
+
+Team/competition names in JSONL resolve through `entity_aliases`. Re-running upserts by `external_id`.
+
 ## Project layout
 
 ```
@@ -190,6 +201,7 @@ scripts/
   convert_wiki_xml_to_jsonl.py
   import_documents_jsonl.py
   sync_entities_from_documents.py
+  upsert_matches_jsonl.py
   check_golden_queries.py
   reindex_search_vectors.py
   seed_sample_data.py
@@ -197,4 +209,5 @@ scripts/
 data/
   wiki_dump_sample.xml
   wiki_sample.jsonl
+  matches_sample.jsonl
 ```

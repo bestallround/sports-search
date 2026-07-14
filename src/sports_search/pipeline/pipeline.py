@@ -8,11 +8,8 @@ from sports_search.pipeline.entity_profile_search import EntityProfileSearchServ
 from sports_search.pipeline.query_understanding import QueryUnderstandingService
 from sports_search.pipeline.reranker import RerankerService
 from sports_search.pipeline.router import RouteTarget, SearchRouter
-from sports_search.pipeline.search_service import (
-    EntitySearchService,
-    PostgresSearchService,
-    SearchService,
-)
+from sports_search.pipeline.match_search import EntityMatchSearchService
+from sports_search.pipeline.search_service import PostgresSearchService, SearchService
 
 
 class SearchPipeline:
@@ -30,7 +27,7 @@ class SearchPipeline:
         self.router = router or SearchRouter()
         self.static_search = static_search or PostgresSearchService()
         self.profile_search = profile_search or EntityProfileSearchService()
-        self.entity_search = entity_search or EntitySearchService()
+        self.entity_search = entity_search or EntityMatchSearchService()
         self.reranker = reranker or RerankerService()
         self.composer = composer or ResultComposer()
 
@@ -45,7 +42,8 @@ class SearchPipeline:
 
         if route in (RouteTarget.ENTITY_LIVE, RouteTarget.ENTITY_MATCHES):
             candidates = await self.entity_search.search(session, understood)
-            sources.append("entity_db")
+            if candidates:
+                sources.append("matches")
             if not candidates:
                 candidates = await self.static_search.search(session, understood)
                 sources.append("postgres_documents")

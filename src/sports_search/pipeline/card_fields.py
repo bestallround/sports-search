@@ -94,7 +94,7 @@ def enrich_card_fields(item: SearchResultItem) -> dict:
             fields["sport"] = "야구"
 
     elif item.doc_type == "match":
-        # Match fields are already provided by EntitySearchService mock.
+        # Match fields come from matches table / ingest adapter.
         pass
 
     else:

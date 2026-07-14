@@ -90,8 +90,22 @@ Rules:
 
 ## Out of scope (later)
 
-- Live ingest workers / provider APIs (Phase E)
-- Replacing mock `EntitySearchService` for live/recent (Phase E)
+- Production live ingest workers / external sports API adapters (bring your own ETL into JSONL)
+
+## Match ingest + search (Phase E)
+
+```bash
+# Resolve team names via entities first (sync_entities_from_documents.py)
+PYTHONPATH=src python scripts/upsert_matches_jsonl.py \
+  --file data/matches_sample.jsonl
+```
+
+Search behavior:
+
+- `live_match` → `matches` where `status='live'` for resolved team entity id(s)
+- `recent_matches` → `matches` where `status='finished'`, newest `kickoff_at` first
+- Player queries resolve the player's `fields.team` to a team entity when possible
+- Empty match results fall back to `documents` FTS (existing pipeline behavior)
 
 ## Sync + lookup (this step)
 

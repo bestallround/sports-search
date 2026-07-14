@@ -6,8 +6,12 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://sports:sports@localhost:5432/sports_search"
     app_env: str = "development"
-    openai_api_key: str | None = None
-    openai_model: str = "gpt-4o-mini"
+
+    # Hybrid query understanding: rules always; Bedrock LLM when enabled
+    bedrock_enabled: bool = False
+    bedrock_region: str = "ap-northeast-2"
+    bedrock_model_id: str = "anthropic.claude-3-haiku-20240307-v1:0"
+
     search_limit: int = 10
 
     # Search ranking weights (prototype title-boost tuning)

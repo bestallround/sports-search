@@ -59,7 +59,7 @@ curl -s -X POST http://localhost:8000/search \
 
 ```
 POST /search
-  → QueryUnderstandingService   (rule-based; optional OpenAI)
+  → QueryUnderstandingService   (rules first; Bedrock LLM if enabled)
   → SearchRouter                (static vs entity_live/entity_matches)
   → PostgresSearchService / EntitySearchService (mock match for live/recent)
   → RerankerService             (pass-through)
@@ -75,9 +75,22 @@ PYTHONPATH=src python scripts/check_golden_queries.py
 
 Checks the 10 queries in `docs/golden-queries.md` for intent and top card type.
 Default pass thresholds: intent >= 8/10, top card >= 7/10.
-## Optional: LLM query understanding
+## Optional: LLM query understanding (Bedrock)
 
-Set `OPENAI_API_KEY` in `.env` to enable OpenAI-based query parsing instead of the rule-based fallback.
+Set in `.env` to enable hybrid query understanding via Amazon Bedrock Claude:
+
+```bash
+BEDROCK_ENABLED=true
+BEDROCK_REGION=ap-northeast-2
+BEDROCK_MODEL_ID=anthropic.claude-3-haiku-20240307-v1:0
+```
+
+Uses the default AWS credential chain (env vars, shared profile, or instance role).
+
+- Rules always run first (fast intent + keywords).
+- Clear `live_match` / `recent_matches` keep the rule intent; LLM only types/normalizes entities.
+- Ambiguous intents (`entity_info`, `general_article`, …) may be refined by the LLM.
+- On error, the rule baseline is kept.
 
 ## Search ranking (title boost)
 

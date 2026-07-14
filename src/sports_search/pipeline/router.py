@@ -1,6 +1,6 @@
 from enum import StrEnum
 
-from sports_search.models.schemas import UnderstoodQuery
+from sports_search.models.schemas import Intent, UnderstoodQuery
 
 
 class RouteTarget(StrEnum):
@@ -13,8 +13,8 @@ class SearchRouter:
     """Routes understood queries to the appropriate retrieval path."""
 
     def route(self, understood: UnderstoodQuery) -> RouteTarget:
-        if understood.intent == "live_match":
+        if understood.intent == Intent.LIVE_MATCH:
             return RouteTarget.ENTITY_LIVE
-        if understood.intent == "recent_matches":
+        if understood.intent == Intent.RECENT_MATCHES:
             return RouteTarget.ENTITY_MATCHES
         return RouteTarget.STATIC_DOCUMENTS

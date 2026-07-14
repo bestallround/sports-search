@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sports_search.config import settings
 from sports_search.db.models import Document
-from sports_search.models.schemas import SearchResultItem, UnderstoodQuery
+from sports_search.models.schemas import Intent, SearchResultItem, UnderstoodQuery
 
 
 def _make_snippet(body: str, max_len: int = 200) -> str:
@@ -31,7 +31,7 @@ class EntitySearchService:
     async def search(
         self, session: AsyncSession, understood: UnderstoodQuery
     ) -> list[SearchResultItem]:
-        if understood.intent == "live_match":
+        if understood.intent == Intent.LIVE_MATCH:
             return [
                 SearchResultItem(
                     title="토트넘 vs 맨시티",
@@ -50,7 +50,7 @@ class EntitySearchService:
                 )
             ]
 
-        if understood.intent == "recent_matches":
+        if understood.intent == Intent.RECENT_MATCHES:
             entity_name = (
                 understood.entities[0].name
                 if understood.entities

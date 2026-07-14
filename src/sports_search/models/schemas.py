@@ -1,8 +1,27 @@
+from enum import StrEnum
+
 from pydantic import BaseModel, Field
 
 
+class Intent(StrEnum):
+    ENTITY_INFO = "entity_info"
+    LIVE_MATCH = "live_match"
+    RECENT_MATCHES = "recent_matches"
+    GENERAL_ARTICLE = "general_article"
+    UNKNOWN = "unknown"
+
+
+class EntityType(StrEnum):
+    PLAYER = "player"
+    TEAM = "team"
+    LEAGUE = "league"
+    COMPETITION = "competition"
+    ARTICLE = "article"
+    UNKNOWN = "unknown"
+
+
 class Entity(BaseModel):
-    type: str
+    type: EntityType = EntityType.UNKNOWN
     name: str
 
 
@@ -10,7 +29,7 @@ class UnderstoodQuery(BaseModel):
     original_query: str
     keywords: list[str] = Field(default_factory=list)
     entities: list[Entity] = Field(default_factory=list)
-    intent: str = "entity_info"
+    intent: Intent = Intent.ENTITY_INFO
     confidence: float | None = None
 
 

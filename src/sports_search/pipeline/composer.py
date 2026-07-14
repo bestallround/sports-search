@@ -21,9 +21,13 @@ def _map_doc_type_to_card_type(doc_type: str | None) -> str:
 
 
 def _card_id(item: SearchResultItem, index: int) -> str:
-    entity_id = item.fields.get("entity_id") if item.fields else None
-    if entity_id is not None:
-        return f"entity:{entity_id}"
+    if item.fields:
+        entity_id = item.fields.get("entity_id")
+        if entity_id is not None:
+            return f"entity:{entity_id}"
+        match_id = item.fields.get("match_id")
+        if match_id is not None:
+            return f"match:{match_id}"
     if item.doc_type == "match":
         return f"match:{index}"
     return f"doc:{index}"

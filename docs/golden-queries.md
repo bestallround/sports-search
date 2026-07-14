@@ -41,7 +41,7 @@ For each query:
 - Intent matches expected in at least 8/10 queries.
 - Top card type matches expected in at least 7/10 queries.
 - No date/noise cards (`7월 8일`, `2000년`) in top 3.
-- `live_match` / `recent_matches` return a mock `match_card` until real Entity DB is connected.
+- `live_match` / `recent_matches` return `match_card` from `matches` when team entities resolve (see `data/matches_sample.jsonl` + `upsert_matches_jsonl.py`).
 
 ## Automated check
 
@@ -54,7 +54,7 @@ PYTHONPATH=src python scripts/check_golden_queries.py
 - Small wiki subset may miss entities (`김연아` etc.).
 - `doc_type` quality is uneven (`article` dominates), so card mapping may be coarse.
 - Rule-based intent detection can misclassify mixed queries.
-- Match cards from EntitySearchService are mock data (not live sports API).
+- Match cards come from `matches` ingest; player recent queries need `fields.team` on the player entity.
 ## Suggested test log template
 
 ```text

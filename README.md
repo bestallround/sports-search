@@ -140,9 +140,11 @@ PYTHONPATH=src python scripts/import_documents_jsonl.py \
 
 Converter behavior (MVP):
 - Parses only main namespace pages (`ns=0`)
-- Skips redirect pages
+- Skips redirect / `#넘겨주기` pages
 - Skips noise pages (date/year/list/disambiguation titles)
-- Keeps sports-related pages using title/category keyword matching
+- Keeps sports pages via strong `[[분류:...]]` / `[[Category:...]]` signals, sports infobox templates, and careful title hints
+- Drops weak matches (e.g. politicians/emperors with a single sports category, district titles like `수영구`, substring traps like `리그베다`)
+- Infers `doc_type` (`player`/`team`/`league`/`competition`/`article`) from categories/templates
 - Cleans basic wiki markup into plain text body
 
 ## Project layout

@@ -38,6 +38,7 @@ API docs: http://localhost:8000/docs
 ## Design docs (Phase B + C)
 
 - `docs/search-response-schema.md` — intent taxonomy and card response schema
+- `docs/entity-db.md` — Phase D entities / aliases + Phase E matches draft, ingest boundary
 - `docs/golden-queries.md` — 10-query manual evaluation set
 
 ## Endpoints
@@ -61,7 +62,9 @@ curl -s -X POST http://localhost:8000/search \
 POST /search
   → QueryUnderstandingService   (rules first; Bedrock LLM if enabled)
   → SearchRouter                (static vs entity_live/entity_matches)
-  → PostgresSearchService / EntitySearchService (mock match for live/recent)
+  → EntityProfileSearchService  (entity_info → entities/aliases)
+     / PostgresSearchService    (documents FTS fallback)
+     / EntitySearchService      (mock match for live/recent)
   → RerankerService             (pass-through)
   → ResultComposer              (cards + legacy results)
 ```
@@ -160,6 +163,19 @@ Converter behavior (MVP):
 - Infers `doc_type` (`player`/`team`/`league`/`competition`/`article`) from categories/templates
 - Cleans basic wiki markup into plain text body
 
+## Sync entities from documents (Phase D)
+
+After documents are imported, materialize structured player/team entities:
+
+```bash
+PYTHONPATH=src python scripts/sync_entities_from_documents.py
+```
+
+- Upserts `entities` + `entity_aliases` from `doc_type` in (`player`, `team`)
+- Fills `fields` via the same snippet heuristics used for cards
+- Idempotent; safe to re-run after larger wiki imports
+- `entity_info` search hits entities first, then documents FTS fallback
+
 ## Project layout
 
 ```
@@ -173,6 +189,7 @@ src/sports_search/
 scripts/
   convert_wiki_xml_to_jsonl.py
   import_documents_jsonl.py
+  sync_entities_from_documents.py
   check_golden_queries.py
   reindex_search_vectors.py
   seed_sample_data.py

@@ -146,9 +146,10 @@ else:
     route = static_documents
 ```
 
-Fallback:
-- If routed path returns no cards, add one `article_card` from static search (if available).
-- If still empty, return `cards: []` and keep intent for analytics.
+For `entity_info` on the static route:
+
+1. Look up `entities` / `entity_aliases` first (`meta.sources` → `entities`)
+2. If empty, fall back to `documents` FTS (`postgres_documents`)
 
 ## Mapping from current DB docs
 
@@ -165,8 +166,10 @@ Current `documents` table maps to cards like this:
 Temporary rule:
 - Until entity extraction improves, non-player/team/match docs use `article_card`.
 - `EntitySearchService` currently returns one mock `match` result for `live_match` / `recent_matches`.
-- Player/team card `fields` are enriched from snippet heuristics in Phase D prototype
-  (`team`, `position`, `nationality`, `league`, `country` when detectable).
+- Player/team card `fields` are enriched from snippet heuristics today; Phase D
+  moves structured fields onto `entities` (see `docs/entity-db.md`).
+- `matches` table is drafted for Phase E; live/recent still use
+  `EntitySearchService` mock until wiring lands.
 
 ## Client rendering contract
 

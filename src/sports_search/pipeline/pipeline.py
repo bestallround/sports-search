@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sports_search.models.schemas import SearchResponse
 from sports_search.pipeline.composer import ResultComposer
+from sports_search.pipeline.entity_profile_search import EntityProfileSearchService
 from sports_search.pipeline.query_understanding import QueryUnderstandingService
 from sports_search.pipeline.reranker import RerankerService
 from sports_search.pipeline.router import RouteTarget, SearchRouter
@@ -20,6 +21,7 @@ class SearchPipeline:
         query_understanding: QueryUnderstandingService | None = None,
         router: SearchRouter | None = None,
         static_search: SearchService | None = None,
+        profile_search: EntityProfileSearchService | None = None,
         entity_search: SearchService | None = None,
         reranker: RerankerService | None = None,
         composer: ResultComposer | None = None,
@@ -27,9 +29,13 @@ class SearchPipeline:
         self.query_understanding = query_understanding or QueryUnderstandingService()
         self.router = router or SearchRouter()
         self.static_search = static_search or PostgresSearchService()
+        self.profile_search = profile_search or EntityProfileSearchService()
         self.entity_search = entity_search or EntitySearchService()
         self.reranker = reranker or RerankerService()
         self.composer = composer or ResultComposer()
+
+    def _wants_entity_profile(self, intent: str) -> bool:
+        return intent == "entity_info"
 
     async def search(self, session: AsyncSession, query: str) -> SearchResponse:
         started = time.perf_counter()
@@ -44,8 +50,14 @@ class SearchPipeline:
                 candidates = await self.static_search.search(session, understood)
                 sources.append("postgres_documents")
         else:
-            candidates = await self.static_search.search(session, understood)
-            sources.append("postgres_documents")
+            candidates = []
+            if self._wants_entity_profile(understood.intent):
+                candidates = await self.profile_search.search(session, understood)
+                if candidates:
+                    sources.append("entities")
+            if not candidates:
+                candidates = await self.static_search.search(session, understood)
+                sources.append("postgres_documents")
 
         ranked = await self.reranker.rerank(candidates, understood)
         took_ms = int((time.perf_counter() - started) * 1000)

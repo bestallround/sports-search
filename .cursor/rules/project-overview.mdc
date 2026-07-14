@@ -25,7 +25,9 @@ Query Understanding → Search → Rerank → Compose
 ## Data
 
 - Static knowledge: Wikipedia sports articles → `documents` table
-- Live sports data: not in prototype; add via Entity DB path later
+- Entities (Phase D): `entities` + `entity_aliases` for player/team cards
+- Live sports data (Phase E): `matches` joined by `entity_id`; ingest via adapters only
+- See `docs/entity-db.md` for schema and ingest boundary
 
 ## Principles
 

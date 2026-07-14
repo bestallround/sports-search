@@ -20,6 +20,15 @@ def _map_doc_type_to_card_type(doc_type: str | None) -> str:
     return "article_card"
 
 
+def _card_id(item: SearchResultItem, index: int) -> str:
+    entity_id = item.fields.get("entity_id") if item.fields else None
+    if entity_id is not None:
+        return f"entity:{entity_id}"
+    if item.doc_type == "match":
+        return f"match:{index}"
+    return f"doc:{index}"
+
+
 class ResultComposer:
     """Builds API response with legacy results and client-facing cards."""
 
@@ -35,7 +44,7 @@ class ResultComposer:
         cards = [
             SearchCard(
                 type=_map_doc_type_to_card_type(item.doc_type),
-                id=f"doc:{index}" if item.doc_type != "match" else f"match:{index}",
+                id=_card_id(item, index),
                 title=item.title,
                 summary=item.snippet,
                 source_url=item.url,

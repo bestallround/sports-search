@@ -43,7 +43,9 @@ Phase B (intent/routing) + Phase C (client cards) baseline.
 Notes:
 - `results` remains for debug/legacy during prototype.
 - `cards` is the primary field for mobile UI.
-- `confidence` is optional in prototype (rule-based can be omitted initially).
+- `confidence` is set by the rule baseline and may be updated when LLM refine runs.
+- `entities[].type` is one of: `player`, `team`, `league`, `competition`, `article`, `unknown`.
+- Query understanding is hybrid: rules first; optional Bedrock Claude enrich/refine when `BEDROCK_ENABLED=true`.
 
 ## Card types (v1)
 

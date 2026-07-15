@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     DateTime,
     ForeignKey,
     Index,
@@ -169,4 +170,35 @@ class Match(Base):
         Index("idx_matches_home_entity", "home_entity_id"),
         Index("idx_matches_away_entity", "away_entity_id"),
         Index("idx_matches_competition_entity", "competition_entity_id"),
+    )
+
+
+class SearchLog(Base):
+    """Per-request search analytics (Phase G).
+
+    Used for no-result rate and latency checks. Logging must not break /search.
+    """
+
+    __tablename__ = "search_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    query: Mapped[str] = mapped_column(Text, nullable=False)
+    intent: Mapped[str | None] = mapped_column(Text)
+    route: Mapped[str | None] = mapped_column(Text)
+    sources: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+    card_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    result_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    no_result: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    took_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    top_card_type: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        Index("idx_search_logs_created_at", "created_at"),
+        Index("idx_search_logs_no_result", "no_result"),
+        Index("idx_search_logs_intent", "intent"),
     )

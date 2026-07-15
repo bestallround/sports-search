@@ -40,6 +40,7 @@ API docs: http://localhost:8000/docs
 - `docs/search-response-schema.md` — intent taxonomy and card response schema
 - `docs/entity-db.md` — Phase D entities / aliases + Phase E matches draft, ingest boundary
 - `docs/golden-queries.md` — 10-query manual evaluation set
+- `docs/ops-checklist.md` — Phase G deploy smoke + no-result analytics
 
 ## Endpoints
 
@@ -78,6 +79,16 @@ PYTHONPATH=src python scripts/check_golden_queries.py
 
 Checks the 10 queries in `docs/golden-queries.md` for intent and top card type.
 Default pass thresholds: intent >= 8/10, top card >= 7/10.
+
+## Search analytics (Phase G)
+
+Every `/search` writes a `search_logs` row (best-effort; failures never break the API).
+
+```bash
+PYTHONPATH=src python scripts/report_search_stats.py --hours 24
+```
+
+Disable with `SEARCH_LOGGING_ENABLED=false`. See `docs/ops-checklist.md`.
 ## Optional: LLM query understanding (Bedrock)
 
 Set in `.env` to enable hybrid query understanding via Amazon Bedrock Claude:
@@ -202,6 +213,7 @@ scripts/
   import_documents_jsonl.py
   sync_entities_from_documents.py
   upsert_matches_jsonl.py
+  report_search_stats.py
   check_golden_queries.py
   reindex_search_vectors.py
   seed_sample_data.py

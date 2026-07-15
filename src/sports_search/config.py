@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     bedrock_model_id: str = "anthropic.claude-3-haiku-20240307-v1:0"
 
     search_limit: int = 10
+    search_logging_enabled: bool = True
 
     # Search ranking weights (prototype title-boost tuning)
     title_similarity_weight: float = 3.0

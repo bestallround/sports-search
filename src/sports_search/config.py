@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     search_limit: int = 10
     search_logging_enabled: bool = True
 
+    # API-Football (https://www.api-football.com/) — key via env only
+    api_football_key: str | None = None
+    api_football_base_url: str = "https://v3.football.api-sports.io"
+
     # Search ranking weights (prototype title-boost tuning)
     title_similarity_weight: float = 3.0
     body_similarity_weight: float = 0.5

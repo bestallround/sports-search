@@ -114,6 +114,7 @@ Verified on deploy (sample data):
 | 토트넘 지금 스코어 | `match_card` (live demo) |
 | 토트넘 최근 경기 | `match_card` (finished demo) |
 | 프리미어리그 | `article_card` |
+| `asdfqwerzxcv` (or unknown player) | empty `cards` → logged as no-result |
 
 ```bash
 pip install awsebcli
@@ -121,9 +122,20 @@ pip install awsebcli
 ./scripts/smoke_deploy.sh http://sports-search-prod.eba-aidt36us.ap-northeast-2.elasticbeanstalk.com
 ```
 
-Full runbook: `docs/deploy-aws.md`.
+Full runbook: `docs/deploy-aws.md`. Architecture sketch:
 
-**Constraints:** no request auth; demo seed is small (sample docs + JSONL matches); Bedrock / API-Football optional; tear down EB/RDS when not demoing.
+```
+Client → FastAPI (EB) → PostgreSQL (RDS)
+              ↘ optional Bedrock (query understanding / AI summary)
+Offline: API-Football or JSONL → matches table (never called from /search)
+```
+
+**Constraints / honesty for demos**
+
+- Deployed demo seed is **sample** docs + JSONL matches, not a full wiki corpus.
+- API-Football free tier ≈ **100 req/day**; live/recent rows reflect **last ingest time**, not a live feed.
+- Some entity/alias typing quality still has room to improve (rules + optional Bedrock).
+- No request auth / rate limiting; tear down EB/RDS when not demoing.
 
 ## Optional: LLM query understanding (Bedrock)
 

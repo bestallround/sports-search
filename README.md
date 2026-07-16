@@ -24,14 +24,41 @@ pip install -r requirements.txt
 # 3. Configure environment
 cp .env.example .env
 
-# 4. Seed sample data
+# 4. Seed sample data (documents → entities → demo matches)
 PYTHONPATH=src python scripts/seed_sample_data.py
+PYTHONPATH=src python scripts/sync_entities_from_documents.py
+PYTHONPATH=src python scripts/upsert_matches_jsonl.py --file data/matches_sample.jsonl
 
 # 5. Run API server
 PYTHONPATH=src uvicorn sports_search.main:app --reload
 ```
 
 API docs: http://localhost:8000/docs
+
+### Local smoke (same demo as deploy)
+
+```bash
+curl -s http://localhost:8000/health | python -m json.tool
+
+curl -s -X POST http://localhost:8000/search \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "손흥민"}' | python -m json.tool
+
+curl -s -X POST http://localhost:8000/search \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "토트넘 지금 스코어"}' | python -m json.tool
+
+curl -s -X POST http://localhost:8000/search \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "토트넘 최근 경기"}' | python -m json.tool
+
+curl -s -X POST http://localhost:8000/search \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "asdfqwerzxcv"}' | python -m json.tool
+```
+
+Expect: `player_card` / live `match_card` / finished `match_card` / empty `cards` (no-result).
+Or one-liner: `./scripts/smoke_deploy.sh http://localhost:8000`
 
 ## Team workflow
 

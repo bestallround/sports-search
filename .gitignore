@@ -2,6 +2,8 @@
 __pycache__/
 *.py[cod]
 .env
+.deploy-rds-password
+.elasticbeanstalk/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -12,3 +14,8 @@ build/
 # Large / generated wiki data (keep samples tracked)
 data/kowiki-*.xml
 data/wiki_converted.jsonl
+
+# Elastic Beanstalk Files
+.elasticbeanstalk/*
+!.elasticbeanstalk/*.cfg.yml
+!.elasticbeanstalk/*.global.yml

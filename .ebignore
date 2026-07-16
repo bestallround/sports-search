@@ -1,0 +1,11 @@
+.venv/
+.git/
+.cursor/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+__pycache__/
+*.py[cod]
+.env
+data/kowiki-*.xml
+data/wiki_converted.jsonl

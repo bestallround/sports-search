@@ -41,6 +41,7 @@ API docs: http://localhost:8000/docs
 - `docs/entity-db.md` — Phase D entities / aliases + Phase E matches draft, ingest boundary
 - `docs/golden-queries.md` — 10-query manual evaluation set
 - `docs/ops-checklist.md` — Phase G deploy smoke + no-result analytics
+- `docs/api-football-ingest.md` — API-Football adapter (1-call modes, quota tips)
 
 ## Endpoints
 
@@ -189,14 +190,18 @@ PYTHONPATH=src python scripts/sync_entities_from_documents.py
 
 ## Upsert matches (Phase E)
 
-After entities exist, load live/recent rows via JSONL adapter:
+After entities exist, load live/recent rows via JSONL adapter **or** API-Football:
 
 ```bash
 PYTHONPATH=src python scripts/upsert_matches_jsonl.py \
   --file data/matches_sample.jsonl
+
+# API-Football (1 call; free tier: prefer season 2024)
+PYTHONPATH=src python scripts/ingest_api_football.py \
+  --mode recent --team-id 47 --season 2024 --limit 2
 ```
 
-Team/competition names in JSONL resolve through `entity_aliases`. Re-running upserts by `external_id`.
+See `docs/api-football-ingest.md` for quota limits and modes.
 
 ## Project layout
 
@@ -213,6 +218,7 @@ scripts/
   import_documents_jsonl.py
   sync_entities_from_documents.py
   upsert_matches_jsonl.py
+  ingest_api_football.py
   report_search_stats.py
   check_golden_queries.py
   reindex_search_vectors.py

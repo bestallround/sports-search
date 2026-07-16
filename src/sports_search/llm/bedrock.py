@@ -29,16 +29,21 @@ def _extract_json_object(text: str) -> dict[str, Any]:
     return data
 
 
-def invoke_json_prompt(prompt: str) -> dict[str, Any]:
-    """Call Claude on Bedrock and parse a JSON object from the text reply."""
+def _invoke_claude(
+    prompt: str,
+    *,
+    max_tokens: int,
+    temperature: float,
+    model_id: str | None = None,
+) -> str:
     body = {
         "anthropic_version": "bedrock-2023-05-31",
-        "max_tokens": 512,
-        "temperature": 0,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
         "messages": [{"role": "user", "content": prompt}],
     }
     response = _client().invoke_model(
-        modelId=settings.bedrock_model_id,
+        modelId=model_id or settings.bedrock_model_id,
         contentType="application/json",
         accept="application/json",
         body=json.dumps(body),
@@ -52,4 +57,26 @@ def invoke_json_prompt(prompt: str) -> dict[str, Any]:
     )
     if not text.strip():
         raise ValueError("Bedrock returned empty content")
+    return text.strip()
+
+
+def invoke_text_prompt(
+    prompt: str,
+    *,
+    max_tokens: int = 256,
+    temperature: float = 0,
+    model_id: str | None = None,
+) -> str:
+    """Call Claude on Bedrock and return plain text."""
+    return _invoke_claude(
+        prompt,
+        max_tokens=max_tokens,
+        temperature=temperature,
+        model_id=model_id,
+    )
+
+
+def invoke_json_prompt(prompt: str) -> dict[str, Any]:
+    """Call Claude on Bedrock and parse a JSON object from the text reply."""
+    text = _invoke_claude(prompt, max_tokens=512, temperature=0)
     return _extract_json_object(text)

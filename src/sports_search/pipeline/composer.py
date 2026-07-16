@@ -44,13 +44,15 @@ class ResultComposer:
         route: str,
         sources: list[str],
         took_ms: int,
+        summaries: dict[int, str] | None = None,
     ) -> SearchResponse:
+        ai_summaries = summaries or {}
         cards = [
             SearchCard(
                 type=_map_doc_type_to_card_type(item.doc_type),
                 id=_card_id(item, index),
                 title=item.title,
-                summary=item.snippet,
+                summary=ai_summaries.get(index) or item.snippet,
                 source_url=item.url,
                 score=item.score,
                 fields=enrich_card_fields(item),

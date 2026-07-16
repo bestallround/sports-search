@@ -16,6 +16,16 @@ class Settings(BaseSettings):
     bedrock_region: str = "ap-northeast-2"
     bedrock_model_id: str = "anthropic.claude-3-haiku-20240307-v1:0"
 
+    # Phase F: retrieval-grounded AI card summaries (Bedrock; optional)
+    ai_summary_enabled: bool = False
+    ai_summary_max_items: int = 3
+    ai_summary_timeout_ms: int = 4000
+    ai_summary_max_chars: int = 200
+    ai_summary_min_snippet_chars: int = 20
+    ai_summary_max_input_chars: int = 1200
+    ai_summary_max_tokens: int = 180
+    ai_summary_model_id: str | None = None
+
     search_limit: int = 10
     search_logging_enabled: bool = True
 

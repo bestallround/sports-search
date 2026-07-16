@@ -68,6 +68,7 @@ POST /search
      / PostgresSearchService    (documents FTS fallback)
      / EntityMatchSearchService   (matches table for live/recent)
   → RerankerService             (pass-through)
+  → AiSummaryService            (optional Bedrock card summaries)
   → ResultComposer              (cards + legacy results)
 ```
 
@@ -106,6 +107,23 @@ Uses the default AWS credential chain (env vars, shared profile, or instance rol
 - Clear `live_match` / `recent_matches` keep the rule intent; LLM only types/normalizes entities.
 - Ambiguous intents (`entity_info`, `general_article`, …) may be refined by the LLM.
 - On error, the rule baseline is kept.
+
+## Optional: AI card summaries (Phase F)
+
+Generate Korean card `summary` text from retrieved title/snippet/fields via Bedrock.
+Disabled by default; when off, cards keep the existing snippet-based summary.
+
+```bash
+AI_SUMMARY_ENABLED=true
+BEDROCK_REGION=ap-northeast-2
+BEDROCK_MODEL_ID=anthropic.claude-3-haiku-20240307-v1:0
+```
+
+- Runs after rerank on the top N profile/article results (`player`/`team`/`article` cards).
+- Skips `match_card` rows (deterministic match data only).
+- On timeout, Bedrock error, or weak output, falls back to the search snippet.
+- `meta.sources` includes `ai_summary` when at least one card used generated text.
+- `BEDROCK_ENABLED` is not required; query understanding and summaries are independent.
 
 ## Search ranking (title boost)
 

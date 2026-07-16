@@ -10,6 +10,7 @@ from sports_search.pipeline.reranker import RerankerService
 from sports_search.pipeline.router import RouteTarget, SearchRouter
 from sports_search.pipeline.match_search import EntityMatchSearchService
 from sports_search.pipeline.search_service import PostgresSearchService, SearchService
+from sports_search.pipeline.summary_service import AiSummaryService
 
 
 class SearchPipeline:
@@ -21,6 +22,7 @@ class SearchPipeline:
         profile_search: EntityProfileSearchService | None = None,
         entity_search: SearchService | None = None,
         reranker: RerankerService | None = None,
+        summary_service: AiSummaryService | None = None,
         composer: ResultComposer | None = None,
     ) -> None:
         self.query_understanding = query_understanding or QueryUnderstandingService()
@@ -29,6 +31,7 @@ class SearchPipeline:
         self.profile_search = profile_search or EntityProfileSearchService()
         self.entity_search = entity_search or EntityMatchSearchService()
         self.reranker = reranker or RerankerService()
+        self.summary_service = summary_service or AiSummaryService()
         self.composer = composer or ResultComposer()
 
     def _wants_entity_profile(self, intent: str) -> bool:
@@ -58,6 +61,9 @@ class SearchPipeline:
                 sources.append("postgres_documents")
 
         ranked = await self.reranker.rerank(candidates, understood)
+        summaries = await self.summary_service.summarize(ranked, understood)
+        if summaries:
+            sources.append("ai_summary")
         took_ms = int((time.perf_counter() - started) * 1000)
 
         return self.composer.compose(
@@ -66,4 +72,5 @@ class SearchPipeline:
             route=route.value,
             sources=sources,
             took_ms=took_ms,
+            summaries=summaries,
         )

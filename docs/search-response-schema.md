@@ -176,6 +176,8 @@ Temporary rule:
 - Render up to N cards (default N=5) in server order.
 - `summary` is required; detailed fields are optional.
 - If `fields.status == "live"`, show live badge in match card.
+- Phase F (optional): when `AI_SUMMARY_ENABLED=true`, profile/article card summaries may be
+  LLM-generated from retrieved context; `meta.sources` may include `ai_summary`.
 
 ## Versioning
 

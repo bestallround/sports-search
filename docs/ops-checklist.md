@@ -4,13 +4,14 @@ Minimal runbook before deploying or demoing the sports-search API.
 
 ## Pre-deploy
 
-- [ ] PostgreSQL reachable (`DATABASE_URL` in `.env`)
+- [ ] PostgreSQL reachable (`DATABASE_URL` in `.env` or EB env)
 - [ ] App boots: `PYTHONPATH=src uvicorn sports_search.main:app`
 - [ ] `GET /health` returns `database: ok`
 - [ ] Sample or wiki documents imported (`seed_sample_data.py` or JSONL import)
 - [ ] Entities synced: `PYTHONPATH=src python scripts/sync_entities_from_documents.py`
 - [ ] (Optional) Matches upserted for live/recent demos
 - [ ] (Optional) `BEDROCK_ENABLED=true` only if AWS/Bedrock credentials work in that env
+- [ ] AWS: see `docs/deploy-aws.md` for EB + RDS + `smoke_deploy.sh`
 
 ## Smoke test
 

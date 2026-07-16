@@ -2,6 +2,9 @@
 
 Autonomous sports search prototype — FastAPI + PostgreSQL.
 
+**Live demo:** http://sports-search-prod.eba-aidt36us.ap-northeast-2.elasticbeanstalk.com  
+(`GET /health`, `POST /search` — see [AWS deployment](docs/deploy-aws.md))
+
 ## Prerequisites
 
 - Python 3.12+
@@ -41,6 +44,7 @@ API docs: http://localhost:8000/docs
 - `docs/entity-db.md` — Phase D entities / aliases + Phase E matches draft, ingest boundary
 - `docs/golden-queries.md` — 10-query manual evaluation set
 - `docs/ops-checklist.md` — Phase G deploy smoke + no-result analytics
+- `docs/deploy-aws.md` — Elastic Beanstalk + RDS deployment guide
 - `docs/api-football-ingest.md` — API-Football adapter (1-call modes, quota tips)
 
 ## Endpoints
@@ -91,6 +95,36 @@ PYTHONPATH=src python scripts/report_search_stats.py --hours 24
 ```
 
 Disable with `SEARCH_LOGGING_ENABLED=false`. See `docs/ops-checklist.md`.
+
+## AWS deployment
+
+Production target: **Elastic Beanstalk (Python 3.12) + RDS PostgreSQL**.
+
+| Resource | Name |
+|----------|------|
+| EB app / env | `sports-search` / `sports-search-prod` |
+| RDS | `sports-search-db` (Postgres 16, private) |
+| Public base | http://sports-search-prod.eba-aidt36us.ap-northeast-2.elasticbeanstalk.com |
+
+Verified on deploy (sample data):
+
+| Query | Top card |
+|-------|----------|
+| 손흥민 | `player_card` |
+| 토트넘 지금 스코어 | `match_card` (live demo) |
+| 토트넘 최근 경기 | `match_card` (finished demo) |
+| 프리미어리그 | `article_card` |
+
+```bash
+pip install awsebcli
+./scripts/provision_aws.sh          # first-time RDS + EB
+./scripts/smoke_deploy.sh http://sports-search-prod.eba-aidt36us.ap-northeast-2.elasticbeanstalk.com
+```
+
+Full runbook: `docs/deploy-aws.md`.
+
+**Constraints:** no request auth; demo seed is small (sample docs + JSONL matches); Bedrock / API-Football optional; tear down EB/RDS when not demoing.
+
 ## Optional: LLM query understanding (Bedrock)
 
 Set in `.env` to enable hybrid query understanding via Amazon Bedrock Claude:

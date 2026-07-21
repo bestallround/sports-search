@@ -1,325 +1,461 @@
 # Sports Search API
 
-Autonomous sports search prototype — FastAPI + PostgreSQL.
+스포츠 관련 질문을 이해하고, 정적 문서와 구조화된 엔티티·경기 데이터에서 결과를 검색해 모바일용 카드 형태로 반환하는 검색 서비스 프로토타입입니다.
 
-**Live demo:** http://sports-search-prod.eba-aidt36us.ap-northeast-2.elasticbeanstalk.com  
-(`GET /health`, `POST /search` — see [AWS deployment](docs/deploy-aws.md))
+FastAPI와 PostgreSQL을 기반으로 하며, 검색 과정을 다음 네 단계로 분리했습니다.
 
-## Prerequisites
+```text
+질의 이해(Query Understanding)
+  → 검색(Search)
+  → 재정렬(Rerank)
+  → 응답 구성(Compose)
+```
 
-- Python 3.12+
-- Docker (for PostgreSQL)
+## 공개 데모
 
-## Quick start
+- 검색 UI: http://sports-search-prod.eba-aidt36us.ap-northeast-2.elasticbeanstalk.com
+- 상태 확인: http://sports-search-prod.eba-aidt36us.ap-northeast-2.elasticbeanstalk.com/health
+- Swagger API 문서: http://sports-search-prod.eba-aidt36us.ap-northeast-2.elasticbeanstalk.com/docs
+
+> 배포 환경을 운영하지 않는 기간에는 접속할 수 없습니다. 데모를 다시 배포한 뒤 위 주소의 동작 상태를 확인할 예정입니다.
+
+## 주요 기능
+
+- PostgreSQL FTS와 `pg_trgm`을 이용한 한국어 스포츠 문서 검색
+- 검색 의도 분류: 선수·팀 정보, 실시간 경기, 최근 경기, 일반 문서
+- 의도에 따른 정적 문서·엔티티·경기 검색 경로 분기
+- 모바일 클라이언트용 `player_card`, `team_card`, `match_card`, `article_card`
+- Wikipedia XML 변환 및 JSONL 적재
+- 선수·팀 엔티티와 별칭 구조화
+- JSONL 및 API-Football 기반 경기 데이터 적재
+- 선택적 Amazon Bedrock 질의 이해·AI 요약
+- 검색 로그, 무결과율·지연 시간 리포트, 골든 쿼리 평가
+- 브라우저에서 직접 검색 결과를 확인할 수 있는 데모 UI
+
+## 기술 스택
+
+- Python 3.12
+- FastAPI
+- SQLAlchemy 2.0 async
+- PostgreSQL 16
+- Pydantic v2
+- Docker Compose
+- Amazon Bedrock(선택)
+- AWS Elastic Beanstalk·RDS(배포 대상)
+
+## 로컬에서 실행하기
+
+### 준비 사항
+
+- Python 3.12
+- Docker 및 Docker Compose
+
+### 1. PostgreSQL 실행
 
 ```bash
-# 1. Start PostgreSQL
 docker compose up -d
 
-# 2. Create virtualenv and install dependencies
-python -m venv .venv
+# PostgreSQL이 요청을 받을 수 있을 때까지 대기
+until docker compose exec -T db pg_isready -U sports -d sports_search; do
+  sleep 1
+done
+```
+
+기본적으로 로컬의 `5432` 포트를 사용합니다. 이미 PostgreSQL이 실행 중이라면 포트 충돌 여부를 먼저 확인해 주세요.
+
+### 2. Python 환경 구성
+
+```bash
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-
-# 3. Configure environment
 cp .env.example .env
+```
 
-# 4. Seed sample data (documents → entities → demo matches)
+### 3. 데모 데이터 준비
+
+다음 명령은 문서, 엔티티·별칭, 실시간·최근 경기 샘플을 순서대로 준비합니다.
+
+```bash
 PYTHONPATH=src python scripts/seed_sample_data.py
 PYTHONPATH=src python scripts/sync_entities_from_documents.py
-PYTHONPATH=src python scripts/upsert_matches_jsonl.py --file data/matches_sample.jsonl
+PYTHONPATH=src python scripts/upsert_matches_jsonl.py \
+  --file data/matches_sample.jsonl \
+  --create-missing-entities
+```
 
-# 5. Run API server
+각 스크립트는 동일 데이터를 다시 실행해도 중복 적재를 최소화하도록 작성되어 있습니다.
+
+### 4. API 서버 실행
+
+```bash
 PYTHONPATH=src uvicorn sports_search.main:app --reload
 ```
 
-Search UI: http://localhost:8000
+- 검색 데모 UI: http://localhost:8000
+- Swagger API 문서: http://localhost:8000/docs
+- 상태 확인: http://localhost:8000/health
 
-API docs: http://localhost:8000/docs
+## 검색 결과 확인하기
 
-### Local smoke (same demo as deploy)
+브라우저에서 http://localhost:8000 을 열고 추천 검색어를 선택하거나 직접 검색할 수 있습니다. API를 직접 호출하려면 다음 명령을 사용합니다.
 
 ```bash
+# 서버 및 데이터베이스 상태
 curl -s http://localhost:8000/health | python -m json.tool
 
+# 선수 정보
 curl -s -X POST http://localhost:8000/search \
   -H 'Content-Type: application/json' \
   -d '{"query": "손흥민"}' | python -m json.tool
 
+# 실시간 경기 샘플
 curl -s -X POST http://localhost:8000/search \
   -H 'Content-Type: application/json' \
   -d '{"query": "토트넘 지금 스코어"}' | python -m json.tool
 
+# 최근 경기 샘플
 curl -s -X POST http://localhost:8000/search \
   -H 'Content-Type: application/json' \
   -d '{"query": "토트넘 최근 경기"}' | python -m json.tool
 
+# 무결과 검색
 curl -s -X POST http://localhost:8000/search \
   -H 'Content-Type: application/json' \
   -d '{"query": "asdfqwerzxcv"}' | python -m json.tool
 ```
 
-Expect: `player_card` / live `match_card` / finished `match_card` / empty `cards` (no-result).
-Or one-liner: `./scripts/smoke_deploy.sh http://localhost:8000`
+데모 데이터 기준 기대 결과:
 
-## Team workflow
+- `손흥민` → `player_card`
+- `토트넘 지금 스코어` → `match_card` (`status: live`)
+- `토트넘 최근 경기` → `match_card` (`status: finished`)
+- `asdfqwerzxcv` → 빈 `cards`
 
-- See `docs/git-workflow.md` for branch, commit, and PR conventions.
-- Use `.github/pull_request_template.md` when opening PRs.
-
-## Design docs (Phase B + C)
-
-- `docs/search-response-schema.md` — intent taxonomy and card response schema
-- `docs/entity-db.md` — Phase D entities / aliases + Phase E matches draft, ingest boundary
-- `docs/golden-queries.md` — 10-query manual evaluation set
-- `docs/ops-checklist.md` — Phase G deploy smoke + no-result analytics
-- `docs/deploy-aws.md` — Elastic Beanstalk + RDS deployment guide
-- `docs/api-football-ingest.md` — API-Football adapter (1-call modes, quota tips)
-
-## Endpoints
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/` | Browser search demo UI |
-| GET | `/health` | Health check + DB connectivity |
-| POST | `/search` | Search static sports documents |
-
-### Search example
+전체 스모크 테스트:
 
 ```bash
-curl -s -X POST http://localhost:8000/search \
-  -H 'Content-Type: application/json' \
-  -d '{"query": "손흥민 어느 팀"}' | python -m json.tool
+./scripts/smoke_deploy.sh http://localhost:8000
 ```
 
-## Architecture
+## API
 
-```
-POST /search
-  → QueryUnderstandingService   (rules first; Bedrock LLM if enabled)
-  → SearchRouter                (static vs entity_live/entity_matches)
-  → EntityProfileSearchService  (entity_info → entities/aliases)
-     / PostgresSearchService    (documents FTS fallback)
-     / EntityMatchSearchService   (matches table for live/recent)
-  → RerankerService             (pass-through)
-  → AiSummaryService            (optional Bedrock card summaries)
-  → ResultComposer              (cards + legacy results)
-```
+### `GET /health`
 
-## Golden query check
-
-```bash
-# Requires PostgreSQL running + sample/wiki data imported
-PYTHONPATH=src python scripts/check_golden_queries.py
-```
-
-Checks the 10 queries in `docs/golden-queries.md` for intent and top card type.
-Default pass thresholds: intent >= 8/10, top card >= 7/10.
-
-## Search analytics (Phase G)
-
-Every `/search` writes a `search_logs` row (best-effort; failures never break the API).
-
-```bash
-PYTHONPATH=src python scripts/report_search_stats.py --hours 24
-```
-
-Disable with `SEARCH_LOGGING_ENABLED=false`. See `docs/ops-checklist.md`.
-
-## AWS deployment
-
-Production target: **Elastic Beanstalk (Python 3.12) + RDS PostgreSQL**.
-
-| Resource | Name |
-|----------|------|
-| EB app / env | `sports-search` / `sports-search-prod` |
-| RDS | `sports-search-db` (Postgres 16, private) |
-| Public base | http://sports-search-prod.eba-aidt36us.ap-northeast-2.elasticbeanstalk.com |
-
-Verified on deploy (sample data):
-
-| Query | Top card |
-|-------|----------|
-| 손흥민 | `player_card` |
-| 토트넘 지금 스코어 | `match_card` (live demo) |
-| 토트넘 최근 경기 | `match_card` (finished demo) |
-| 프리미어리그 | `article_card` |
-| `asdfqwerzxcv` (or unknown player) | empty `cards` → logged as no-result |
-
-```bash
-pip install awsebcli
-./scripts/provision_aws.sh          # first-time RDS + EB
-./scripts/smoke_deploy.sh http://sports-search-prod.eba-aidt36us.ap-northeast-2.elasticbeanstalk.com
-```
-
-Full runbook: `docs/deploy-aws.md`. Architecture sketch:
-
-```
-Client → FastAPI (EB) → PostgreSQL (RDS)
-              ↘ optional Bedrock (query understanding / AI summary)
-Offline: API-Football or JSONL → matches table (never called from /search)
-```
-
-**Constraints / honesty for demos**
-
-- Deployed demo seed is **sample** docs + JSONL matches, not a full wiki corpus.
-- API-Football free tier ≈ **100 req/day**; live/recent rows reflect **last ingest time**, not a live feed.
-- Some entity/alias typing quality still has room to improve (rules + optional Bedrock).
-- No request auth / rate limiting; tear down EB/RDS when not demoing.
-
-## Optional: LLM query understanding (Bedrock)
-
-Set in `.env` to enable hybrid query understanding via Amazon Bedrock Claude:
-
-```bash
-BEDROCK_ENABLED=true
-BEDROCK_REGION=ap-northeast-2
-BEDROCK_MODEL_ID=anthropic.claude-3-haiku-20240307-v1:0
-```
-
-Uses the default AWS credential chain (env vars, shared profile, or instance role).
-
-- Rules always run first (fast intent + keywords).
-- Clear `live_match` / `recent_matches` keep the rule intent; LLM only types/normalizes entities.
-- Ambiguous intents (`entity_info`, `general_article`, …) may be refined by the LLM.
-- On error, the rule baseline is kept.
-
-## Optional: AI card summaries (Phase F)
-
-Generate Korean card `summary` text from retrieved title/snippet/fields via Bedrock.
-Disabled by default; when off, cards keep the existing snippet-based summary.
-
-```bash
-AI_SUMMARY_ENABLED=true
-BEDROCK_REGION=ap-northeast-2
-BEDROCK_MODEL_ID=anthropic.claude-3-haiku-20240307-v1:0
-```
-
-- Runs after rerank on the top N profile/article results (`player`/`team`/`article` cards).
-- Skips `match_card` rows (deterministic match data only).
-- On timeout, Bedrock error, or weak output, falls back to the search snippet.
-- `meta.sources` includes `ai_summary` when at least one card used generated text.
-- `BEDROCK_ENABLED` is not required; query understanding and summaries are independent.
-
-## Search ranking (title boost)
-
-Prototype ranking prefers title matches:
-
-- FTS: `setweight(title=A, body=B)`
-- Score: title similarity ×3 + body similarity ×0.5 + FTS rank + exact/contains bonuses
-
-After changing FTS weights, rebuild existing rows once:
-
-```bash
-PYTHONPATH=src python scripts/reindex_search_vectors.py
-```
-
-## Import Wikipedia-like JSONL data
-
-Use this importer to load larger datasets into the `documents` table.
-
-Expected JSONL object shape (one JSON object per line):
+애플리케이션과 데이터베이스 연결 상태를 반환합니다.
 
 ```json
-{"title":"...", "body":"...", "url":"...", "doc_type":"..."}
+{
+  "status": "ok",
+  "database": "ok"
+}
 ```
 
-Commands:
+### `POST /search`
+
+요청:
+
+```json
+{
+  "query": "손흥민"
+}
+```
+
+응답은 이해된 질의, 카드 목록, 레거시 검색 결과와 실행 메타데이터로 구성됩니다. 다음은 구조를 설명하기 위한 축약 예시입니다.
+
+```json
+{
+  "query": "손흥민",
+  "understood": {
+    "original_query": "손흥민",
+    "keywords": ["손흥민"],
+    "entities": [
+      {
+        "type": "unknown",
+        "name": "손흥민"
+      }
+    ],
+    "intent": "entity_info",
+    "confidence": 0.45
+  },
+  "cards": [
+    {
+      "type": "player_card",
+      "id": "entity:1",
+      "title": "손흥민",
+      "summary": "토트넘 홋스퍼 FC · 공격수 · 대한민국",
+      "source_url": "https://ko.wikipedia.org/wiki/손흥민",
+      "score": 1.0,
+      "fields": {
+        "team": "토트넘 홋스퍼 FC",
+        "position": "공격수",
+        "nationality": "대한민국",
+        "entity_id": 1,
+        "doc_type": "player"
+      }
+    }
+  ],
+  "results": [
+    {
+      "title": "손흥민",
+      "snippet": "토트넘 홋스퍼 FC · 공격수 · 대한민국",
+      "score": 1.0,
+      "url": "https://ko.wikipedia.org/wiki/손흥민",
+      "doc_type": "player",
+      "fields": {
+        "entity_id": 1,
+        "doc_type": "player"
+      }
+    }
+  ],
+  "meta": {
+    "schema_version": "v1",
+    "sources": ["entities"],
+    "took_ms": 12,
+    "route": "static_documents"
+  }
+}
+```
+
+일부 ID, 점수, 지연 시간과 추출 필드는 데이터 및 실행 환경에 따라 달라질 수 있습니다. 자세한 응답 계약은 [검색 응답 스키마](docs/search-response-schema.md)를 참고하세요.
+
+## 검색 구조
+
+```text
+POST /search
+  └─ QueryUnderstandingService
+       규칙 기반 분석 + 선택적 Bedrock 보강
+  └─ SearchRouter
+       static_documents / entity_live / entity_matches
+  └─ Retrieval
+       EntityProfileSearchService: 엔티티·별칭
+       PostgresSearchService: 문서 FTS + trigram
+       EntityMatchSearchService: 실시간·최근 경기
+  └─ RerankerService
+       현재는 검색 순서를 유지하는 확장 지점
+  └─ AiSummaryService
+       선택적 Bedrock 카드 요약
+  └─ ResultComposer
+       카드 + 레거시 결과 + 메타데이터
+```
+
+검색 백엔드와 파이프라인 단계를 좁은 인터페이스로 분리해, 이후 OpenSearch나 별도 reranker를 추가할 수 있도록 구성했습니다.
+
+## 데이터 구조
+
+- `documents`: Wikipedia 등에서 가져온 정적 문서와 FTS 검색 벡터
+- `entities`: 선수·팀 등 정규화된 스포츠 엔티티
+- `entity_aliases`: 축약명·별칭을 canonical entity에 연결
+- `matches`: 엔티티 ID로 연결된 실시간·종료 경기
+- `search_logs`: 검색 의도, 경로, 소스, 지연 시간, 무결과 여부
+
+구조와 적재 경계는 [Entity DB 설계](docs/entity-db.md)에 정리되어 있습니다.
+
+## Wikipedia 데이터 적재
+
+### JSONL 문서 적재
+
+한 줄에 하나의 JSON 객체를 사용합니다.
+
+```json
+{"title":"손흥민","body":"...","url":"https://...","doc_type":"player"}
+```
 
 ```bash
-# Dry run (validate + count only)
+# 쓰기 없이 형식과 개수만 검증
 PYTHONPATH=src python scripts/import_documents_jsonl.py \
-  --file data/wiki_sample.jsonl --dry-run
+  --file data/wiki_sample.jsonl \
+  --dry-run
 
-# Actual import
+# 실제 적재
 PYTHONPATH=src python scripts/import_documents_jsonl.py \
   --file data/wiki_sample.jsonl
 ```
 
-Notes:
-- `title` and `body` are required.
-- `url` or `source_url` are accepted.
-- Duplicate titles already in DB are skipped.
+`title`과 `body`는 필수이며, 이미 존재하는 제목은 건너뜁니다.
 
-## Convert Wikipedia XML dump to JSONL
-
-Use this converter before import when your source is a MediaWiki XML dump.
+### Wikipedia XML 변환
 
 ```bash
-# 1) Convert wiki XML to JSONL
 python scripts/convert_wiki_xml_to_jsonl.py \
   --input data/wiki_dump_sample.xml \
   --output data/wiki_converted.jsonl
-
-# 2) Dry-run import check
-PYTHONPATH=src python scripts/import_documents_jsonl.py \
-  --file data/wiki_converted.jsonl --dry-run
-
-# 3) Actual import
-PYTHONPATH=src python scripts/import_documents_jsonl.py \
-  --file data/wiki_converted.jsonl
 ```
 
-Converter behavior (MVP):
-- Parses only main namespace pages (`ns=0`)
-- Skips redirect / `#넘겨주기` pages
-- Skips noise pages (date/year/list/disambiguation titles)
-- Keeps sports pages via strong `[[분류:...]]` / `[[Category:...]]` signals, sports infobox templates, and careful title hints
-- Drops weak matches (e.g. politicians/emperors with a single sports category, district titles like `수영구`, substring traps like `리그베다`)
-- Infers `doc_type` (`player`/`team`/`league`/`competition`/`article`) from categories/templates
-- Cleans basic wiki markup into plain text body
+변환기는 다음 작업을 수행합니다.
 
-## Sync entities from documents (Phase D)
+- 일반 문서 namespace(`ns=0`)만 처리
+- redirect, 날짜·연도·목록·동음이의 문서 제거
+- 스포츠 분류와 infobox를 기준으로 문서 필터링
+- `player`, `team`, `league`, `competition`, `article` 유형 추론
+- 기본적인 Wiki markup 제거
 
-After documents are imported, materialize structured player/team entities:
+문서를 적재한 뒤 선수·팀 엔티티와 별칭을 동기화합니다.
 
 ```bash
 PYTHONPATH=src python scripts/sync_entities_from_documents.py
 ```
 
-- Upserts `entities` + `entity_aliases` from `doc_type` in (`player`, `team`)
-- Fills `fields` via the same snippet heuristics used for cards
-- Idempotent; safe to re-run after larger wiki imports
-- `entity_info` search hits entities first, then documents FTS fallback
+## 경기 데이터 적재
 
-## Upsert matches (Phase E)
+검색 요청 중에는 외부 스포츠 API를 호출하지 않습니다. 외부 데이터는 먼저 adapter를 통해 `matches` 테이블에 적재하고, 검색 파이프라인은 로컬 DB만 조회합니다.
 
-After entities exist, load live/recent rows via JSONL adapter **or** API-Football:
+### JSONL 샘플
 
 ```bash
 PYTHONPATH=src python scripts/upsert_matches_jsonl.py \
-  --file data/matches_sample.jsonl
+  --file data/matches_sample.jsonl \
+  --create-missing-entities
+```
 
-# API-Football (1 call; free tier: prefer season 2024)
+### API-Football
+
+`.env`에 `API_FOOTBALL_KEY`를 설정한 뒤 실행합니다.
+
+```bash
 PYTHONPATH=src python scripts/ingest_api_football.py \
-  --mode recent --team-id 47 --season 2024 --limit 2
+  --mode recent \
+  --team-id 47 \
+  --season 2024 \
+  --limit 2
 ```
 
-See `docs/api-football-ingest.md` for quota limits and modes.
+무료 요금제의 요청 한도를 고려해 한 번의 실행에서 API 호출 수를 작게 유지합니다. 자세한 내용은 [API-Football 적재 가이드](docs/api-football-ingest.md)를 참고하세요.
 
-## Project layout
+> 이 프로토타입은 스케줄러나 스트리밍 피드를 운영하지 않습니다. `live` 결과는 마지막 적재 시점의 DB 스냅샷입니다.
 
+## 선택 기능: Bedrock 질의 이해
+
+기본 규칙 분석 후 Amazon Bedrock Claude로 엔티티 유형과 모호한 의도를 보강할 수 있습니다.
+
+```dotenv
+BEDROCK_ENABLED=true
+BEDROCK_REGION=ap-northeast-2
+BEDROCK_MODEL_ID=anthropic.claude-3-haiku-20240307-v1:0
 ```
+
+AWS 기본 credential chain을 사용합니다. Bedrock 호출에 실패하면 규칙 기반 결과로 fallback합니다.
+
+## 선택 기능: AI 카드 요약
+
+검색 결과의 제목·발췌·필드를 근거로 한국어 카드 요약을 생성합니다.
+
+```dotenv
+AI_SUMMARY_ENABLED=true
+BEDROCK_REGION=ap-northeast-2
+BEDROCK_MODEL_ID=anthropic.claude-3-haiku-20240307-v1:0
+```
+
+- 상위 N개의 선수·팀·문서 결과만 요약
+- `match_card`는 결정적 경기 데이터를 그대로 사용
+- timeout, API 오류, 부적절한 출력 시 기존 검색 발췌로 fallback
+- 성공한 경우 `meta.sources`에 `ai_summary` 추가
+
+## 평가 및 운영 확인
+
+### 골든 쿼리
+
+```bash
+PYTHONPATH=src python scripts/check_golden_queries.py
+```
+
+`docs/golden-queries.md`의 10개 질의를 대상으로 intent와 최상위 카드 유형을 확인합니다.
+
+현재 목표 기준:
+
+- intent: 10개 중 8개 이상
+- 최상위 카드 유형: 10개 중 7개 이상
+
+골든 쿼리 평가는 적재된 데이터에 영향을 받습니다. 저장소의 최소 데모 데이터만으로 전체 기준을 충족한다고 보장하지 않습니다.
+
+### 검색 통계
+
+성공한 `/search` 요청은 기본적으로 `search_logs`에 기록됩니다. 로깅 실패는 검색 응답에 영향을 주지 않습니다.
+
+```bash
+PYTHONPATH=src python scripts/report_search_stats.py --hours 24
+```
+
+확인 가능한 지표:
+
+- 전체 검색 수
+- 무결과 수와 비율
+- 평균·최대 응답 시간
+- 의도 및 최상위 카드 유형
+- 최근 무결과 검색어
+
+로깅을 끄려면 `.env`에 `SEARCH_LOGGING_ENABLED=false`를 설정합니다.
+
+## 검색 랭킹
+
+정적 문서 검색은 제목 일치를 우선합니다.
+
+- FTS 가중치: 제목 `A`, 본문 `B`
+- 점수: 제목 유사도 ×3 + 본문 유사도 ×0.5 + FTS rank
+- 제목 완전 일치·부분 포함 bonus
+
+가중치를 변경했다면 기존 데이터의 검색 벡터를 다시 생성합니다.
+
+```bash
+PYTHONPATH=src python scripts/reindex_search_vectors.py
+```
+
+## AWS 배포
+
+배포 대상은 Elastic Beanstalk(Python 3.12)와 RDS PostgreSQL 16입니다.
+
+```text
+Client → FastAPI (Elastic Beanstalk) → PostgreSQL (RDS)
+                  ↘ 선택적 Amazon Bedrock
+
+API-Football 또는 JSONL → 오프라인 적재 → matches
+```
+
+배포 및 롤백 절차는 [AWS 배포 가이드](docs/deploy-aws.md)를 참고하세요.
+
+현재 저장소의 데모 제약:
+
+- 기본 데이터는 전체 Wikipedia가 아닌 소규모 샘플
+- 경기 데이터는 실시간 스트림이 아닌 마지막 적재 시점의 스냅샷
+- 요청 인증과 rate limiting은 프로토타입 범위에서 제외
+- 엔티티·별칭 유형과 카드 필드 추출 품질은 개선 중
+
+## 프로젝트 구조
+
+```text
 src/sports_search/
-  api/routes/       # FastAPI routers
-  db/               # SQLAlchemy models + session
-  models/           # Pydantic schemas
-  pipeline/         # Search pipeline stages (router, composer, card_fields)
-  config.py
-  main.py
+  api/routes/             API 라우터
+  db/                     SQLAlchemy 모델과 세션
+  ingest/                 외부 경기 데이터 adapter
+  llm/                    Bedrock 호출 경계
+  models/                 Pydantic 요청·응답 모델
+  pipeline/               검색 파이프라인 단계
+  static/                 브라우저 데모 UI
 scripts/
+  seed_sample_data.py
   convert_wiki_xml_to_jsonl.py
   import_documents_jsonl.py
   sync_entities_from_documents.py
   upsert_matches_jsonl.py
   ingest_api_football.py
-  report_search_stats.py
   check_golden_queries.py
-  reindex_search_vectors.py
-  seed_sample_data.py
-  init_db.sql
+  report_search_stats.py
 data/
   wiki_dump_sample.xml
   wiki_sample.jsonl
   matches_sample.jsonl
 ```
+
+## 관련 문서
+
+- [검색 응답 스키마](docs/search-response-schema.md)
+- [Entity DB 설계](docs/entity-db.md)
+- [골든 쿼리](docs/golden-queries.md)
+- [운영 체크리스트](docs/ops-checklist.md)
+- [API-Football 적재 가이드](docs/api-football-ingest.md)
+- [AWS 배포 가이드](docs/deploy-aws.md)
+- [Git 작업 방식](docs/git-workflow.md)
+
+## 현재 범위
+
+이 저장소는 검색 서비스 설계와 데이터 흐름을 검증하기 위한 프로토타입입니다. 운영 환경에 필요한 인증, rate limiting, 자동 데이터 동기화, 모니터링 대시보드, 스키마 마이그레이션과 CI는 후속 개선 범위입니다.

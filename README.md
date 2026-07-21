@@ -349,6 +349,23 @@ BEDROCK_MODEL_ID=anthropic.claude-3-haiku-20240307-v1:0
 
 ## 평가 및 운영 확인
 
+### 자동 테스트
+
+단위 테스트는 DB 없이 실행되며, PostgreSQL 통합 테스트는 안전을 위해 `TEST_DATABASE_URL`이 설정된 경우에만 실행됩니다.
+
+```bash
+pip install -r requirements-dev.txt
+
+# 별도 테스트 DB를 사용하는 전체 테스트
+docker compose exec -T db createdb -U sports sports_search_test
+TEST_DATABASE_URL=postgresql+asyncpg://sports:sports@localhost:5432/sports_search_test \
+  pytest -q
+```
+
+테스트 DB가 이미 존재한다면 `createdb` 명령은 생략합니다.
+
+GitHub Actions는 PostgreSQL 16 서비스 컨테이너에서 전체 테스트를 자동 실행합니다.
+
 ### 골든 쿼리
 
 ```bash
@@ -440,6 +457,7 @@ data/
   wiki_dump_sample.xml
   wiki_sample.jsonl
   matches_sample.jsonl
+tests/                    단위·PostgreSQL 통합 테스트
 ```
 
 ## 관련 문서

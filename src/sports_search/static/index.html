@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="자연어로 선수, 팀, 리그와 경기 정보를 찾는 Sports Search 데모"
+    />
+    <title>Sports Search — Demo</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="/" aria-label="Sports Search 홈">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>SPORTS SEARCH</span>
+        </a>
+        <div class="prototype-label">
+          <span class="status-dot" aria-hidden="true"></span>
+          PROTOTYPE
+        </div>
+      </header>
+
+      <main>
+        <section class="hero" aria-labelledby="hero-title">
+          <p class="eyebrow">AUTONOMOUS SPORTS DISCOVERY</p>
+          <h1 id="hero-title">
+            궁금한 스포츠를<br />
+            <span>바로 검색하세요.</span>
+          </h1>
+          <p class="hero-copy">
+            선수와 팀 정보부터 최근 경기까지, 자연어 질문을 이해하고
+            가장 알맞은 결과를 카드로 보여줍니다.
+          </p>
+
+          <form class="search-form" id="search-form">
+            <label class="sr-only" for="search-input">스포츠 검색어</label>
+            <div class="search-box">
+              <svg
+                class="search-icon"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+              >
+                <circle cx="11" cy="11" r="6.5"></circle>
+                <path d="m16 16 4 4"></path>
+              </svg>
+              <input
+                id="search-input"
+                name="query"
+                type="search"
+                placeholder="선수, 팀, 경기를 검색해 보세요"
+                maxlength="500"
+                autocomplete="off"
+                required
+              />
+              <button id="search-button" type="submit">
+                <span>검색</span>
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                  <path d="M4 10h12M11 5l5 5-5 5"></path>
+                </svg>
+              </button>
+            </div>
+          </form>
+
+          <div class="suggestions" aria-label="추천 검색어">
+            <span>추천</span>
+            <button class="suggestion" type="button" data-query="손흥민">손흥민</button>
+            <button class="suggestion" type="button" data-query="토트넘 지금 스코어">
+              토트넘 지금 스코어
+            </button>
+            <button class="suggestion" type="button" data-query="프리미어리그">
+              프리미어리그
+            </button>
+          </div>
+        </section>
+
+        <section id="result-section" class="results-section" hidden aria-live="polite">
+          <div class="results-heading">
+            <div>
+              <p class="section-kicker">SEARCH RESULT</p>
+              <h2 id="result-title"></h2>
+            </div>
+            <div id="meta-list" class="meta-list"></div>
+          </div>
+
+          <div id="understood-query" class="understood-query"></div>
+          <div id="error-message" class="error-message" role="alert" hidden></div>
+          <div id="empty-state" class="empty-state" hidden>
+            <span class="empty-icon" aria-hidden="true">?</span>
+            <h3>검색 결과를 찾지 못했어요</h3>
+            <p>다른 선수나 팀 이름으로 다시 검색해 보세요.</p>
+          </div>
+          <div id="cards" class="card-grid"></div>
+
+          <details id="raw-response" class="raw-response">
+            <summary>API 원본 응답 보기</summary>
+            <pre><code id="raw-json"></code></pre>
+          </details>
+        </section>
+      </main>
+
+      <footer>
+        <p>Built with FastAPI · PostgreSQL · Autonomous Search Pipeline</p>
+        <a href="/docs">API DOCS <span aria-hidden="true">↗</span></a>
+      </footer>
+    </div>
+  </body>
+</html>

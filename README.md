@@ -33,6 +33,8 @@ PYTHONPATH=src python scripts/upsert_matches_jsonl.py --file data/matches_sample
 PYTHONPATH=src uvicorn sports_search.main:app --reload
 ```
 
+Search UI: http://localhost:8000
+
 API docs: http://localhost:8000/docs
 
 ### Local smoke (same demo as deploy)
@@ -78,6 +80,7 @@ Or one-liner: `./scripts/smoke_deploy.sh http://localhost:8000`
 
 | Method | Path | Description |
 |--------|------|-------------|
+| GET | `/` | Browser search demo UI |
 | GET | `/health` | Health check + DB connectivity |
 | POST | `/search` | Search static sports documents |
 

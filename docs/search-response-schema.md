@@ -63,6 +63,13 @@ Common fields for all cards:
 }
 ```
 
+Contract rules:
+- `cards` is a discriminated union keyed by `type`; each card type validates its
+  own `fields` model.
+- IDs are stable source IDs: `doc:{documents.id}`, `entity:{entities.id}`, or
+  `match:{matches.id}`. Result ordering does not change an ID.
+- `match_card.fields` requires `status`, `home_team`, and `away_team`.
+
 ### `player_card`
 
 Use for player profile queries.

@@ -1,8 +1,14 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import TypeAdapter, ValidationError
 
-from sports_search.models.schemas import Intent, SearchResultItem, UnderstoodQuery
+from sports_search.models.schemas import (
+    Intent,
+    SearchCard,
+    SearchResultItem,
+    UnderstoodQuery,
+)
 from sports_search.pipeline.composer import ResultComposer
 
 
@@ -21,12 +27,27 @@ def test_composer_maps_result_types_to_cards(
     expected_card: str,
 ) -> None:
     understood = UnderstoodQuery(original_query="query", intent=Intent.ENTITY_INFO)
+    if doc_type == "match":
+        result_id = "match:9"
+        fields = {
+            "match_id": 9,
+            "status": "live",
+            "home_team": "home",
+            "away_team": "away",
+        }
+    elif doc_type in {"player", "team"}:
+        result_id = "entity:7"
+        fields = {"entity_id": 7}
+    else:
+        result_id = "doc:7"
+        fields = {}
     result = SearchResultItem(
+        id=result_id,
         title="title",
         snippet="summary",
         score=1.0,
         doc_type=doc_type,
-        fields={"entity_id": 7} if doc_type != "match" else {"match_id": 9},
+        fields=fields,
     )
 
     response = ResultComposer().compose(
@@ -39,14 +60,14 @@ def test_composer_maps_result_types_to_cards(
 
     assert response.cards[0].type == expected_card
     assert response.cards[0].summary == "summary"
-    expected_id = "match:9" if doc_type == "match" else "entity:7"
-    assert response.cards[0].id == expected_id
+    assert response.cards[0].id == result_id
     assert response.meta.sources == ["test"]
 
 
 def test_composer_uses_ai_summary_when_available() -> None:
     understood = UnderstoodQuery(original_query="손흥민")
     result = SearchResultItem(
+        id="doc:1",
         title="손흥민",
         snippet="original",
         score=1.0,
@@ -63,3 +84,18 @@ def test_composer_uses_ai_summary_when_available() -> None:
     )
 
     assert response.cards[0].summary == "generated"
+
+
+def test_discriminated_card_schema_rejects_invalid_match_fields() -> None:
+    adapter = TypeAdapter(SearchCard)
+
+    with pytest.raises(ValidationError):
+        adapter.validate_python(
+            {
+                "type": "match_card",
+                "id": "match:1",
+                "title": "home vs away",
+                "summary": "live",
+                "fields": {"status": "live"},
+            }
+        )

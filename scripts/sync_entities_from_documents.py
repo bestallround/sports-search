@@ -45,6 +45,7 @@ def parse_args() -> argparse.Namespace:
 
 def _fields_from_document(doc: Document) -> dict:
     item = SearchResultItem(
+        id=f"doc:{doc.id}",
         title=doc.title,
         snippet=doc.body,
         score=1.0,

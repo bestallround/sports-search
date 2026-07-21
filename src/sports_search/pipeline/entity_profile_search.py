@@ -42,6 +42,7 @@ class EntityProfileSearchService:
             fields.setdefault("doc_type", entity.entity_type)
             results.append(
                 SearchResultItem(
+                    id=f"entity:{entity.id}",
                     title=entity.canonical_name,
                     snippet=_make_snippet_from_fields(entity),
                     score=round(float(score), 4),

@@ -3,12 +3,19 @@ from __future__ import annotations
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from sports_search.db.models import EntityAlias, SportEntity
+from sports_search.db.models import Document, EntityAlias, SportEntity
 from sports_search.ingest.matches import upsert_match_rows
 from sports_search.main import app
 
 
 async def _seed_api_demo(session: AsyncSession) -> None:
+    session.add(
+        Document(
+            title="프리미어리그",
+            body="프리미어리그는 잉글랜드의 프로 축구 리그이다.",
+            doc_type="league",
+        )
+    )
     player = SportEntity(
         entity_type="player",
         canonical_name="손흥민",
@@ -82,6 +89,9 @@ async def test_search_core_demo_scenarios(db_session: AsyncSession) -> None:
         recent = (
             await client.post("/search", json={"query": "토트넘 최근 경기"})
         ).json()
+        article = (
+            await client.post("/search", json={"query": "프리미어리그"})
+        ).json()
         empty = (
             await client.post("/search", json={"query": "asdfqwerzxcv"})
         ).json()
@@ -91,4 +101,6 @@ async def test_search_core_demo_scenarios(db_session: AsyncSession) -> None:
     assert live["cards"][0]["fields"]["status"] == "live"
     assert recent["cards"][0]["type"] == "match_card"
     assert recent["cards"][0]["fields"]["status"] == "finished"
+    assert article["cards"][0]["type"] == "article_card"
+    assert article["cards"][0]["id"].startswith("doc:")
     assert empty["cards"] == []

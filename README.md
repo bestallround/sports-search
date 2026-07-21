@@ -193,6 +193,7 @@ curl -s -X POST http://localhost:8000/search \
   ],
   "results": [
     {
+      "id": "entity:1",
       "title": "손흥민",
       "snippet": "토트넘 홋스퍼 FC · 공격수 · 대한민국",
       "score": 1.0,

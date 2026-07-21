@@ -80,6 +80,7 @@ class PostgresSearchService:
         for doc, doc_score in rows:
             results.append(
                 SearchResultItem(
+                    id=f"doc:{doc.id}",
                     title=doc.title,
                     snippet=_make_snippet(doc.body),
                     score=round(float(doc_score or 0), 4),

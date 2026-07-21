@@ -1,8 +1,12 @@
 from sports_search.models.schemas import (
+    ArticleCard,
+    MatchCard,
+    PlayerCard,
     SearchCard,
     SearchMeta,
     SearchResponse,
     SearchResultItem,
+    TeamCard,
     UnderstoodQuery,
 )
 from sports_search.pipeline.card_fields import enrich_card_fields
@@ -20,17 +24,27 @@ def _map_doc_type_to_card_type(doc_type: str | None) -> str:
     return "article_card"
 
 
-def _card_id(item: SearchResultItem, index: int) -> str:
-    if item.fields:
-        entity_id = item.fields.get("entity_id")
-        if entity_id is not None:
-            return f"entity:{entity_id}"
-        match_id = item.fields.get("match_id")
-        if match_id is not None:
-            return f"match:{match_id}"
-    if item.doc_type == "match":
-        return f"match:{index}"
-    return f"doc:{index}"
+def _build_card(
+    item: SearchResultItem,
+    *,
+    summary: str,
+) -> SearchCard:
+    common = {
+        "id": item.id,
+        "title": item.title,
+        "summary": summary,
+        "source_url": item.url,
+        "score": item.score,
+        "fields": enrich_card_fields(item),
+    }
+    card_type = _map_doc_type_to_card_type(item.doc_type)
+    if card_type == "player_card":
+        return PlayerCard(**common)
+    if card_type == "team_card":
+        return TeamCard(**common)
+    if card_type == "match_card":
+        return MatchCard(**common)
+    return ArticleCard(**common)
 
 
 class ResultComposer:
@@ -48,14 +62,9 @@ class ResultComposer:
     ) -> SearchResponse:
         ai_summaries = summaries or {}
         cards = [
-            SearchCard(
-                type=_map_doc_type_to_card_type(item.doc_type),
-                id=_card_id(item, index),
-                title=item.title,
+            _build_card(
+                item,
                 summary=ai_summaries.get(index) or item.snippet,
-                source_url=item.url,
-                score=item.score,
-                fields=enrich_card_fields(item),
             )
             for index, item in enumerate(results[:MAX_CARDS])
         ]

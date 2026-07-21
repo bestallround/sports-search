@@ -74,17 +74,13 @@ cp .env.example .env
 
 ### 3. 데모 데이터 준비
 
-다음 명령은 문서, 엔티티·별칭, 실시간·최근 경기 샘플을 순서대로 준비합니다.
+다음 명령 하나로 DB 스키마, 문서, 엔티티·별칭, 실시간·최근 경기 샘플을 순서대로 준비합니다.
 
 ```bash
-PYTHONPATH=src python scripts/seed_sample_data.py
-PYTHONPATH=src python scripts/sync_entities_from_documents.py
-PYTHONPATH=src python scripts/upsert_matches_jsonl.py \
-  --file data/matches_sample.jsonl \
-  --create-missing-entities
+PYTHONPATH=src python scripts/bootstrap_deploy_demo.py
 ```
 
-각 스크립트는 동일 데이터를 다시 실행해도 중복 적재를 최소화하도록 작성되어 있습니다.
+동일 명령을 다시 실행하면 기존 문서·엔티티는 재사용하고 경기 샘플은 `external_id` 기준으로 갱신합니다.
 
 ### 4. API 서버 실행
 
@@ -132,7 +128,7 @@ curl -s -X POST http://localhost:8000/search \
 - `토트넘 최근 경기` → `match_card` (`status: finished`)
 - `asdfqwerzxcv` → 빈 `cards`
 
-전체 스모크 테스트:
+전체 스모크 테스트는 HTTP 상태뿐 아니라 최상위 카드 유형과 경기 상태까지 확인합니다.
 
 ```bash
 ./scripts/smoke_deploy.sh http://localhost:8000

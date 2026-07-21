@@ -48,21 +48,68 @@ SAMPLE_DOCUMENTS = [
         "source_url": "https://ko.wikipedia.org/wiki/이강인",
         "doc_type": "player",
     },
+    {
+        "title": "김민재",
+        "body": (
+            "김민재는 대한민국의 축구 선수이다. 수비수로 바이에른 뮌헨 FC에서 "
+            "활약하고 있으며 대한민국 축구 국가대표팀에 소속되어 있다."
+        ),
+        "source_url": "https://ko.wikipedia.org/wiki/김민재_(축구_선수)",
+        "doc_type": "player",
+    },
+    {
+        "title": "리오넬 메시",
+        "body": (
+            "리오넬 메시는 아르헨티나의 축구 선수이다. 공격수로 인터 마이애미 CF에서 "
+            "활약하고 있으며 아르헨티나 대표팀 선수이다."
+        ),
+        "source_url": "https://ko.wikipedia.org/wiki/리오넬_메시",
+        "doc_type": "player",
+    },
+    {
+        "title": "바이에른 뮌헨 FC",
+        "body": (
+            "바이에른 뮌헨 FC는 독일 뮌헨을 연고로 하는 프로 축구 클럽이다. "
+            "분데스리가에 참가한다."
+        ),
+        "source_url": "https://ko.wikipedia.org/wiki/FC_바이에른_뮌헨",
+        "doc_type": "team",
+    },
+    {
+        "title": "KBO 리그",
+        "body": "KBO 리그는 대한민국의 프로 야구 리그이다.",
+        "source_url": "https://ko.wikipedia.org/wiki/KBO_리그",
+        "doc_type": "league",
+    },
+    {
+        "title": "올림픽",
+        "body": "올림픽은 국제 올림픽 위원회가 주관하는 국제 종합 스포츠 대회이다.",
+        "source_url": "https://ko.wikipedia.org/wiki/올림픽",
+        "doc_type": "competition",
+    },
+    {
+        "title": "UEFA 챔피언스리그",
+        "body": "UEFA 챔피언스리그는 유럽 축구 연맹이 주관하는 클럽 축구 대회이다.",
+        "source_url": "https://ko.wikipedia.org/wiki/UEFA_챔피언스리그",
+        "doc_type": "competition",
+    },
 ]
 
 
 async def main() -> None:
     await init_db()
     async with async_session() as session:
-        existing = await session.scalar(select(Document.id).limit(1))
-        if existing:
-            print("Sample data already exists, skipping.")
-            return
-
+        inserted = 0
         for item in SAMPLE_DOCUMENTS:
+            existing = await session.scalar(
+                select(Document.id).where(Document.title == item["title"]).limit(1)
+            )
+            if existing:
+                continue
             session.add(Document(**item))
+            inserted += 1
         await session.commit()
-        print(f"Inserted {len(SAMPLE_DOCUMENTS)} sample documents.")
+        print(f"Inserted {inserted} sample documents.")
 
 
 if __name__ == "__main__":

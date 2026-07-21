@@ -25,6 +25,10 @@ GENERAL_INTENT_PATTERNS = [
     r"무엇|뭐야|what is",
 ]
 
+UNKNOWN_INTENT_PATTERNS = [
+    r"역사|맛집|날씨|주가",
+]
+
 # Strong live/recent intents keep the rule result; LLM only enriches entities.
 CLEAR_INTENTS = frozenset({Intent.LIVE_MATCH, Intent.RECENT_MATCHES})
 
@@ -93,6 +97,13 @@ class QueryUnderstandingService:
             if re.search(r"경기|매치|game|match", query, re.IGNORECASE):
                 return Intent.RECENT_MATCHES
         if any(re.search(p, query, re.IGNORECASE) for p in GENERAL_INTENT_PATTERNS):
+            return Intent.GENERAL_ARTICLE
+        if any(re.search(p, query, re.IGNORECASE) for p in UNKNOWN_INTENT_PATTERNS):
+            return Intent.UNKNOWN
+        if self._guess_entity_type(query) in {
+            EntityType.LEAGUE,
+            EntityType.COMPETITION,
+        }:
             return Intent.GENERAL_ARTICLE
         return Intent.ENTITY_INFO
 

@@ -16,9 +16,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from sqlalchemy import select
-
-from sports_search.db.models import Document
 from sports_search.db.session import async_session, init_db
 from sports_search.ingest.matches import upsert_match_rows
 
@@ -37,12 +34,7 @@ def _run_script(script_name: str) -> None:
     )
 
 
-async def _seed_documents_if_empty() -> None:
-    async with async_session() as session:
-        existing = await session.scalar(select(Document.id).limit(1))
-    if existing:
-        print("Documents already exist, skipping seed.")
-        return
+async def _seed_sample_documents() -> None:
     _run_script("seed_sample_data.py")
 
 
@@ -73,7 +65,7 @@ async def _upsert_demo_matches() -> None:
 
 async def main() -> None:
     await init_db()
-    await _seed_documents_if_empty()
+    await _seed_sample_documents()
     await _sync_entities()
     await _upsert_demo_matches()
     print("Demo bootstrap complete.")

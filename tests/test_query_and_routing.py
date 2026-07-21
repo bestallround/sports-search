@@ -14,6 +14,9 @@ from sports_search.pipeline.router import RouteTarget, SearchRouter
         ("토트넘 지금 스코어", Intent.LIVE_MATCH, RouteTarget.ENTITY_LIVE),
         ("토트넘 최근 경기", Intent.RECENT_MATCHES, RouteTarget.ENTITY_MATCHES),
         ("프리미어리그란?", Intent.GENERAL_ARTICLE, RouteTarget.STATIC_DOCUMENTS),
+        ("KBO", Intent.GENERAL_ARTICLE, RouteTarget.STATIC_DOCUMENTS),
+        ("올림픽", Intent.GENERAL_ARTICLE, RouteTarget.STATIC_DOCUMENTS),
+        ("서울의 역사", Intent.UNKNOWN, RouteTarget.STATIC_DOCUMENTS),
     ],
 )
 async def test_query_understanding_routes_by_intent(

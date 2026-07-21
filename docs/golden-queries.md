@@ -17,23 +17,23 @@ curl -s -X POST http://localhost:8000/search \
 
 For each query, check:
 - `understood.intent`
-- first card in `cards[0].type` (once cards are implemented)
-- top legacy result in `results[0].title` (current fallback)
+- first card in `cards[0].type`
+- top legacy result in `results[0].title`
 
 ## Query set (10)
 
 | # | Query | Expected intent | Expected top card | Notes |
 |---|-------|-----------------|-------------------|-------|
 | 1 | 손흥민 | `entity_info` | `player_card` | Must return player profile |
-| 2 | 토트넘 지금 스코어 | `live_match` | `match_card` | Live path returns mock match card |
-| 3 | 프리미어리그 | `general_article` or `entity_info` | `article_card` | League explainer/article |
-| 4 | 김민재 최근 경기 | `recent_matches` | `match_card` | Recent path returns mock match card |
+| 2 | 토트넘 지금 스코어 | `live_match` | `match_card` | `matches`의 live 경기 |
+| 3 | 프리미어리그 | `general_article` | `article_card` | League explainer/article |
+| 4 | 김민재 최근 경기 | `recent_matches` | `match_card` | 선수 소속 팀의 finished 경기 |
 | 5 | 메시 | `entity_info` | `player_card` | Alias/partial name query |
-| 6 | KBO | `general_article` or `entity_info` | `article_card` | League/sport concept query |
-| 7 | 올림픽 | `general_article` or `entity_info` | `article_card` | Broad sports topic |
+| 6 | KBO | `general_article` | `article_card` | League/sport concept query |
+| 7 | 올림픽 | `general_article` | `article_card` | Broad sports topic |
 | 8 | 이강인 | `entity_info` | `player_card` | Player profile |
-| 9 | UEFA 챔피언스리그 | `general_article` or `entity_info` | `article_card` | Competition article |
-| 10 | 서울의 역사 | `unknown` or `general_article` or `entity_info` | `article_card` | Non-sports query fallback |
+| 9 | UEFA 챔피언스리그 | `general_article` | `article_card` | Competition article |
+| 10 | 서울의 역사 | `unknown` | 없음 | Non-sports no-result |
 
 ## Pass criteria (prototype)
 
@@ -78,5 +78,5 @@ Top card type: match_card
 Expected card type: match_card
 Top title: 토트넘 vs 맨시티
 Pass/Fail: Pass
-Comment: mock match card from EntitySearchService
+Comment: matches 테이블에서 조회한 live match card
 ```

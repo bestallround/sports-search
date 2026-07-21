@@ -49,6 +49,7 @@ def _match_to_result(
         fields["started_at"] = match.kickoff_at.isoformat()
 
     return SearchResultItem(
+        id=f"match:{match.id}",
         title=f"{home.canonical_name} vs {away.canonical_name}",
         snippet=snippet,
         score=score,

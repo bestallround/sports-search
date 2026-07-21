@@ -68,23 +68,21 @@ done
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.lock
 cp .env.example .env
 ```
 
 ### 3. 데모 데이터 준비
 
-다음 명령은 문서, 엔티티·별칭, 실시간·최근 경기 샘플을 순서대로 준비합니다.
+다음 명령 하나로 DB 스키마, 문서, 엔티티·별칭, 실시간·최근 경기 샘플을 순서대로 준비합니다.
 
 ```bash
-PYTHONPATH=src python scripts/seed_sample_data.py
-PYTHONPATH=src python scripts/sync_entities_from_documents.py
-PYTHONPATH=src python scripts/upsert_matches_jsonl.py \
-  --file data/matches_sample.jsonl \
-  --create-missing-entities
+PYTHONPATH=src python scripts/bootstrap_deploy_demo.py
 ```
 
-각 스크립트는 동일 데이터를 다시 실행해도 중복 적재를 최소화하도록 작성되어 있습니다.
+동일 명령을 다시 실행하면 기존 문서·엔티티는 재사용하고 경기 샘플은 `external_id` 기준으로 갱신합니다.
+
+`bootstrap_deploy_demo.py`는 데이터 적재 전에 Alembic migration을 최신 revision까지 적용합니다.
 
 ### 4. API 서버 실행
 
@@ -132,7 +130,7 @@ curl -s -X POST http://localhost:8000/search \
 - `토트넘 최근 경기` → `match_card` (`status: finished`)
 - `asdfqwerzxcv` → 빈 `cards`
 
-전체 스모크 테스트:
+전체 스모크 테스트는 HTTP 상태뿐 아니라 최상위 카드 유형과 경기 상태까지 확인합니다.
 
 ```bash
 ./scripts/smoke_deploy.sh http://localhost:8000
@@ -197,6 +195,7 @@ curl -s -X POST http://localhost:8000/search \
   ],
   "results": [
     {
+      "id": "entity:1",
       "title": "손흥민",
       "snippet": "토트넘 홋스퍼 FC · 공격수 · 대한민국",
       "score": 1.0,
@@ -250,6 +249,43 @@ POST /search
 - `search_logs`: 검색 의도, 경로, 소스, 지연 시간, 무결과 여부
 
 구조와 적재 경계는 [Entity DB 설계](docs/entity-db.md)에 정리되어 있습니다.
+
+## 의존성 및 DB migration
+
+`pyproject.toml`이 직접 의존성의 기준이며, 실제 설치 버전은 Python 3.12에서 생성한 lock 파일로 고정합니다.
+
+```bash
+# 운영·로컬 실행
+pip install -r requirements.lock
+
+# 테스트·개발
+pip install -r requirements-dev.lock
+```
+
+의존성을 변경한 뒤에는 `pip-tools`로 lock 파일을 다시 생성합니다.
+
+```bash
+pip install pip-tools
+pip-compile pyproject.toml --output-file requirements.lock --strip-extras
+pip-compile pyproject.toml --extra dev \
+  --output-file requirements-dev.lock --strip-extras
+```
+
+DB 스키마는 Alembic으로 관리합니다.
+
+```bash
+alembic upgrade head
+alembic current
+alembic check
+```
+
+Alembic 도입 전에 생성된 프로토타입 DB는 `documents` 테이블이 있고 `alembic_version`이 없으면 현재 baseline으로 자동 stamp한 뒤 이후 migration을 적용합니다. 전환 전에는 DB snapshot을 생성하고 현재 모델과 스키마가 일치하는지 확인해야 합니다.
+
+Rollback 원칙:
+
+- 신규 migration 배포 문제는 애플리케이션을 이전 버전으로 재배포한 뒤 해당 revision의 downgrade 가능 여부를 검토합니다.
+- 초기 baseline의 `alembic downgrade base`는 모든 서비스 테이블을 제거하므로 데이터가 있는 환경에서 실행하지 않습니다.
+- 파괴적 변경은 별도 backup과 복구 절차 없이는 migration에 포함하지 않습니다.
 
 ## Wikipedia 데이터 적재
 
@@ -353,6 +389,23 @@ BEDROCK_MODEL_ID=anthropic.claude-3-haiku-20240307-v1:0
 
 ## 평가 및 운영 확인
 
+### 자동 테스트
+
+단위 테스트는 DB 없이 실행되며, PostgreSQL 통합 테스트는 안전을 위해 `TEST_DATABASE_URL`이 설정된 경우에만 실행됩니다.
+
+```bash
+pip install -r requirements-dev.lock
+
+# 별도 테스트 DB를 사용하는 전체 테스트
+docker compose exec -T db createdb -U sports sports_search_test
+TEST_DATABASE_URL=postgresql+asyncpg://sports:sports@localhost:5432/sports_search_test \
+  pytest -q
+```
+
+테스트 DB가 이미 존재한다면 `createdb` 명령은 생략합니다.
+
+GitHub Actions는 PostgreSQL 16 서비스 컨테이너에서 전체 테스트를 자동 실행합니다.
+
 ### 골든 쿼리
 
 ```bash
@@ -444,6 +497,7 @@ data/
   wiki_dump_sample.xml
   wiki_sample.jsonl
   matches_sample.jsonl
+tests/                    단위·PostgreSQL 통합 테스트
 ```
 
 ## 관련 문서
@@ -458,4 +512,4 @@ data/
 
 ## 현재 범위
 
-이 저장소는 검색 서비스 설계와 데이터 흐름을 검증하기 위한 프로토타입입니다. 운영 환경에 필요한 인증, rate limiting, 자동 데이터 동기화, 모니터링 대시보드, 스키마 마이그레이션과 CI는 후속 개선 범위입니다.
+이 저장소는 검색 서비스 설계와 데이터 흐름을 검증하기 위한 프로토타입입니다. 운영 환경에 필요한 인증, rate limiting, 자동 데이터 동기화와 모니터링 대시보드는 후속 개선 범위입니다.

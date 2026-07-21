@@ -15,21 +15,21 @@ from sports_search.pipeline.pipeline import SearchPipeline
 class GoldenCase:
     query: str
     expected_intents: tuple[str, ...]
-    expected_card: str
+    expected_card: str | None
 
 
 # Mirrors docs/golden-queries.md (prototype v1).
 GOLDEN_CASES: list[GoldenCase] = [
     GoldenCase("손흥민", ("entity_info",), "player_card"),
     GoldenCase("토트넘 지금 스코어", ("live_match",), "match_card"),
-    GoldenCase("프리미어리그", ("general_article", "entity_info"), "article_card"),
+    GoldenCase("프리미어리그", ("general_article",), "article_card"),
     GoldenCase("김민재 최근 경기", ("recent_matches",), "match_card"),
     GoldenCase("메시", ("entity_info",), "player_card"),
-    GoldenCase("KBO", ("general_article", "entity_info"), "article_card"),
-    GoldenCase("올림픽", ("general_article", "entity_info"), "article_card"),
+    GoldenCase("KBO", ("general_article",), "article_card"),
+    GoldenCase("올림픽", ("general_article",), "article_card"),
     GoldenCase("이강인", ("entity_info",), "player_card"),
-    GoldenCase("UEFA 챔피언스리그", ("general_article", "entity_info"), "article_card"),
-    GoldenCase("서울의 역사", ("unknown", "general_article", "entity_info"), "article_card"),
+    GoldenCase("UEFA 챔피언스리그", ("general_article",), "article_card"),
+    GoldenCase("서울의 역사", ("unknown",), None),
 ]
 
 

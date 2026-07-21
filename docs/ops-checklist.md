@@ -5,6 +5,8 @@ Minimal runbook before deploying or demoing the sports-search API.
 ## Pre-deploy
 
 - [ ] PostgreSQL reachable (`DATABASE_URL` in `.env` or EB env)
+- [ ] Migration applied: `alembic upgrade head`
+- [ ] No model drift: `alembic check`
 - [ ] App boots: `PYTHONPATH=src uvicorn sports_search.main:app`
 - [ ] `GET /health` returns `database: ok`
 - [ ] Sample or wiki documents imported (`seed_sample_data.py` or JSONL import)
@@ -54,6 +56,9 @@ Watch:
 - Schema is additive (`search_logs`). Safe to leave in place.
 - To stop writing logs: set `SEARCH_LOGGING_ENABLED=false` and restart.
 - Feature rollout stays on short-lived branches; revert by redeploying previous `main`.
+- Take a DB snapshot before applying a new migration.
+- Never run `alembic downgrade base` on an environment containing data; the
+  baseline downgrade removes all service tables.
 
 ## Out of scope (later)
 

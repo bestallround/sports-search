@@ -1,10 +1,10 @@
-"""One-shot demo bootstrap for deployed environments (idempotent).
+"""One-shot demo bootstrap for local and deployed environments (idempotent).
 
 Runs:
 1. init_db (extensions, tables, FTS trigger)
 2. seed_sample_data (skip if documents exist)
 3. sync_entities_from_documents
-4. upsert matches_sample.jsonl (skip if matches exist)
+4. upsert matches_sample.jsonl
 """
 
 from __future__ import annotations
@@ -16,9 +16,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-from sqlalchemy import select
-
-from sports_search.db.models import Document, Match
 from sports_search.db.session import async_session, init_db
 from sports_search.ingest.matches import upsert_match_rows
 
@@ -37,12 +34,7 @@ def _run_script(script_name: str) -> None:
     )
 
 
-async def _seed_documents_if_empty() -> None:
-    async with async_session() as session:
-        existing = await session.scalar(select(Document.id).limit(1))
-    if existing:
-        print("Documents already exist, skipping seed.")
-        return
+async def _seed_sample_documents() -> None:
     _run_script("seed_sample_data.py")
 
 
@@ -50,12 +42,7 @@ async def _sync_entities() -> None:
     _run_script("sync_entities_from_documents.py")
 
 
-async def _seed_matches_if_empty() -> None:
-    async with async_session() as session:
-        existing = await session.scalar(select(Match.id).limit(1))
-    if existing:
-        print("Matches already exist, skipping match upsert.")
-        return
+async def _upsert_demo_matches() -> None:
     if not MATCHES_FILE.exists():
         print(f"No matches file at {MATCHES_FILE}, skipping.")
         return
@@ -78,10 +65,10 @@ async def _seed_matches_if_empty() -> None:
 
 async def main() -> None:
     await init_db()
-    await _seed_documents_if_empty()
+    await _seed_sample_documents()
     await _sync_entities()
-    await _seed_matches_if_empty()
-    print("Deploy bootstrap complete.")
+    await _upsert_demo_matches()
+    print("Demo bootstrap complete.")
 
 
 if __name__ == "__main__":

@@ -36,9 +36,13 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: |
-            requirements.txt
-            requirements-dev.txt
+            requirements.lock
+            requirements-dev.lock
       - name: Install dependencies
-        run: pip install -r requirements-dev.txt
+        run: pip install -r requirements-dev.lock
       - name: Run tests
         run: pytest -q
+      - name: Check migration drift
+        env:
+          DATABASE_URL: postgresql+asyncpg://sports:sports@localhost:5432/sports_search
+        run: alembic check

@@ -1,49 +1,50 @@
-# AWS deployment (Elastic Beanstalk + RDS)
+# AWS 배포 (Elastic Beanstalk + RDS)
 
-Deploy the FastAPI sports-search API to **AWS Elastic Beanstalk** with **Amazon RDS PostgreSQL**.
+FastAPI sports-search API를 **AWS Elastic Beanstalk**와 **Amazon RDS PostgreSQL**에 배포합니다.
 
-> **Note:** An older EB app `SportSearchEngine` in the same account is a different project (Valkey/OpenAI stack). This guide creates **`sports-search`** resources for this repo.
+> **참고:** 같은 계정의 예전 EB 앱 `SportSearchEngine`은 다른 프로젝트(Valkey/OpenAI 스택)입니다. 이 가이드는 이 저장소용 **`sports-search`** 리소스를 만듭니다.
 
-## Architecture
+## 아키텍처
 
 ```
-Mobile client
-    → Elastic Beanstalk (Python 3.12, gunicorn + uvicorn workers)
+모바일 클라이언트
+    → Elastic Beanstalk (Python 3.12, gunicorn + uvicorn worker)
         → RDS PostgreSQL 16 (documents, entities, matches, search_logs)
-        → (optional) Amazon Bedrock for hybrid query understanding
+        → (선택) Amazon Bedrock 하이브리드 질의 이해
 ```
 
-- `/search` never calls external sports APIs at request time.
-- Live/recent match data is ingested offline (`ingest_api_football.py` or JSONL).
-- Post-deploy hook runs `bootstrap_deploy_demo.py` once (idempotent).
+- `/search`는 요청 시점에 외부 스포츠 API를 호출하지 않습니다.
+- 실시간·최근 경기 데이터는 오프라인으로 적재합니다 (`ingest_api_football.py` 또는 JSONL).
+- 배포 후 hook이 `bootstrap_deploy_demo.py`를 한 번 실행합니다 (멱등).
 
-## Prerequisites
+## 준비 사항
 
-- AWS CLI configured (`aws sts get-caller-identity`)
+- AWS CLI 설정 (`aws sts get-caller-identity`)
 - Python 3.12 + virtualenv
 - `pip install awsebcli` (EB CLI)
 
-## 1–3. One-shot provision (RDS + EB)
+## 1–3. 한 번에 프로비저닝 (RDS + EB)
 
-From repo root (requires AWS CLI credentials):
+저장소 루트에서 (AWS CLI 자격 증명 필요):
 
 ```bash
 pip install awsebcli
 ./scripts/provision_aws.sh
 ```
 
-This creates `sports-search-db` (RDS) and `sports-search-prod` (EB), writes the DB password to `.deploy-rds-password` (gitignored), and prints the public CNAME.
+`sports-search-db`(RDS)와 `sports-search-prod`(EB)를 만들고, DB 비밀번호를
+`.deploy-rds-password`(gitignore)에 기록한 뒤 공개 CNAME을 출력합니다.
 
-Manual step-by-step (same outcome) follows below.
+수동 단계는 아래와 같으며 결과는 동일합니다.
 
-Use the default VPC subnets in `ap-northeast-2`.
+`ap-northeast-2`의 기본 VPC 서브넷을 사용합니다.
 
 ```bash
 REGION=ap-northeast-2
 VPC_ID=$(aws ec2 describe-vpcs --filters Name=isDefault,Values=true \
   --query 'Vpcs[0].VpcId' --output text --region "$REGION")
 
-# DB subnet group (skip if already exists)
+# DB subnet group (이미 있으면 skip)
 aws rds create-db-subnet-group \
   --db-subnet-group-name sports-search-subnet \
   --db-subnet-group-description "sports-search RDS" \
@@ -51,7 +52,7 @@ aws rds create-db-subnet-group \
     --query 'Subnets[*].SubnetId' --output text --region "$REGION") \
   --region "$REGION" || true
 
-# Security group: Postgres from VPC CIDR
+# Security group: VPC CIDR에서 Postgres 허용
 RDS_SG=$(aws ec2 create-security-group \
   --group-name sports-search-rds-sg \
   --description "sports-search RDS" \
@@ -85,7 +86,7 @@ aws rds create-db-instance \
   --region "$REGION"
 ```
 
-Wait until available:
+사용 가능해질 때까지 대기:
 
 ```bash
 aws rds wait db-instance-available --db-instance-identifier sports-search-db --region "$REGION"
@@ -94,15 +95,15 @@ RDS_HOST=$(aws rds describe-db-instances --db-instance-identifier sports-search-
 echo "$RDS_HOST"
 ```
 
-`DATABASE_URL` for EB (async SQLAlchemy):
+EB용 `DATABASE_URL` (async SQLAlchemy):
 
 ```bash
 export DATABASE_URL="postgresql+asyncpg://sportsadmin:${RDS_PASSWORD}@${RDS_HOST}:5432/sports_search"
 ```
 
-## 2. Initialize EB application
+## 2. EB 애플리케이션 초기화
 
-From repo root:
+저장소 루트에서:
 
 ```bash
 pip install awsebcli
@@ -111,17 +112,17 @@ eb init sports-search \
   --region ap-northeast-2
 ```
 
-Repo ships:
+저장소에 포함된 파일:
 
-| File | Purpose |
-|------|---------|
-| `Procfile` | gunicorn + uvicorn workers on port 8000 |
-| `application.py` | ASGI entry (`PYTHONPATH=src`) |
+| 파일 | 용도 |
+|------|------|
+| `Procfile` | gunicorn + uvicorn worker (포트 8000) |
+| `application.py` | ASGI 진입점 (`PYTHONPATH=src`) |
 | `.ebextensions/01_healthcheck.config` | ALB health check `/health` |
-| `.platform/hooks/postdeploy/01_bootstrap.sh` | demo seed on deploy |
-| `.ebignore` | exclude `.venv`, large wiki dumps |
+| `.platform/hooks/postdeploy/01_bootstrap.sh` | 배포 시 데모 시드 |
+| `.ebignore` | `.venv`, 큰 위키 dump 제외 |
 
-## 3. Create environment
+## 3. 환경 생성
 
 ```bash
 eb create sports-search-prod \
@@ -129,70 +130,70 @@ eb create sports-search-prod \
   --envvars "DATABASE_URL=${DATABASE_URL},APP_ENV=production,SEARCH_LOGGING_ENABLED=true"
 ```
 
-Optional Bedrock (attach IAM policy `AmazonBedrockFullAccess` or scoped invoke to instance role):
+선택적 Bedrock (인스턴스 역할에 `AmazonBedrockFullAccess` 또는 범위 제한된 invoke 정책 연결):
 
 ```bash
 eb setenv BEDROCK_ENABLED=true BEDROCK_REGION=ap-northeast-2
 ```
 
-Deploy updates:
+업데이트 배포:
 
 ```bash
 eb deploy
 ```
 
-Public URL:
+공개 URL:
 
 ```bash
-eb status   # CNAME field
+eb status   # CNAME 필드
 ```
 
-## 4. Smoke test
+## 4. 스모크 테스트
 
 ```bash
 ./scripts/smoke_deploy.sh "http://$(eb status | awk '/CNAME/ {print $2}')"
 ```
 
-Expected demo queries (sample data):
+샘플 데이터 기준 기대 질의:
 
-| Query | Top card |
-|-------|----------|
+| 질의 | 최상위 카드 |
+|------|-------------|
 | 손흥민 | `player_card` |
-| 토트넘 지금 스코어 | `match_card` (live demo) |
-| 토트넘 최근 경기 | `match_card` (finished demo) |
+| 토트넘 지금 스코어 | `match_card` (live 데모) |
+| 토트넘 최근 경기 | `match_card` (finished 데모) |
 | 프리미어리그 | `article_card` |
 
-## 5. Optional: real match data
+## 5. 선택: 실제 경기 데이터
 
-From a machine that can reach RDS (or `eb ssh` into the instance):
+RDS에 접근 가능한 머신에서 (또는 `eb ssh`):
 
 ```bash
 export DATABASE_URL=...
-export API_FOOTBALL_KEY=...   # never commit
+export API_FOOTBALL_KEY=...   # 절대 커밋하지 마세요
 PYTHONPATH=src python scripts/ingest_api_football.py \
   --mode recent --team-id 47 --season 2024 --limit 2
 ```
 
-Free tier: ~100 API calls/day; seasons limited to 2022–2024. See `docs/api-football-ingest.md`.
+무료 티어: 하루 약 100회 API 호출, 시즌은 2022–2024로 제한됩니다. `docs/api-football-ingest.md` 참고.
 
-## Environment variables
+## 환경 변수
 
-| Variable | Required | Notes |
-|----------|----------|-------|
-| `DATABASE_URL` | yes | `postgresql+asyncpg://...` |
-| `APP_ENV` | yes | `production` disables SQL echo |
-| `BEDROCK_ENABLED` | no | hybrid query understanding |
-| `AI_SUMMARY_ENABLED` | no | Phase F card summaries |
-| `SEARCH_LOGGING_ENABLED` | no | default `true` |
-| `API_FOOTBALL_KEY` | no | ingest scripts only |
+| 변수 | 필수 | 설명 |
+|------|------|------|
+| `DATABASE_URL` | 예 | `postgresql+asyncpg://...` |
+| `APP_ENV` | 예 | `production`이면 SQL echo 비활성 |
+| `BEDROCK_ENABLED` | 아니오 | 하이브리드 질의 이해 |
+| `AI_SUMMARY_ENABLED` | 아니오 | Phase F 카드 요약 |
+| `SEARCH_LOGGING_ENABLED` | 아니오 | 기본값 `true` |
+| `API_FOOTBALL_KEY` | 아니오 | ingest 스크립트 전용 |
 
-## Cost / constraints (portfolio demo)
+## 비용 / 제약 (포트폴리오 데모)
 
-- **EB** `t3.micro` + **RDS** `db.t4g.micro`: low cost; stop/delete when not demoing.
-- Single-AZ RDS; no autoscaling in prototype.
-- No auth / rate limiting on `/search`.
-- Bedrock adds per-request LLM cost when enabled.
-- Demo data is small (4 wiki docs + 2 matches); full wiki import is local-only.
+- **EB** `t3.micro` + **RDS** `db.t4g.micro`: 저비용. 데모하지 않을 때는 중지·삭제하세요.
+- Single-AZ RDS이며 프로토타입에서는 autoscaling이 없습니다.
+- `/search`에 인증 / rate limiting이 없습니다.
+- Bedrock을 켜면 요청당 LLM 비용이 발생합니다.
+- 데모 데이터는 소규모입니다. 전체 위키 import는 로컬 전용입니다.
 
 ## Rollback
 
@@ -200,9 +201,9 @@ Free tier: ~100 API calls/day; seasons limited to 2022–2024. See `docs/api-foo
 eb deploy --version <previous-label>
 ```
 
-RDS schema is additive (`search_logs`, entities). Safe to keep DB on rollback.
+RDS 스키마는 additive입니다 (`search_logs`, entities). rollback 시 DB를 유지해도 안전합니다.
 
-## Teardown
+## 정리
 
 ```bash
 eb terminate sports-search-prod

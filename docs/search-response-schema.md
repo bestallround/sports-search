@@ -1,24 +1,24 @@
-# Search Response Schema (Prototype)
+# 검색 응답 스키마 (프로토타입)
 
-Phase B (intent/routing) + Phase C (client cards) baseline.
+Phase B(의도/라우팅) + Phase C(클라이언트 카드)의 기준 문서입니다.
 
-## Goals
+## 목표
 
-- Mobile clients render results with stable card components.
-- Backend can route by intent before retrieval.
-- Keep backward compatibility during migration (`results` + `cards`).
+- 모바일 클라이언트가 안정적인 카드 컴포넌트로 결과를 렌더링한다.
+- 백엔드가 검색 전에 intent로 경로를 분기한다.
+- 전환 기간에는 `results`와 `cards`를 함께 유지해 하위 호환을 지킨다.
 
-## Intent taxonomy (v1)
+## Intent 분류 (v1)
 
-| Intent | Meaning | Example query | Retrieval path |
-|--------|---------|---------------|----------------|
-| `entity_info` | Player/team/league profile | `손흥민`, `토트넘` | Static docs + entity (future) |
-| `live_match` | Live score / in-progress match | `토트넘 지금 스코어` | Entity DB (live) |
-| `recent_matches` | Recent match history | `손흥민 최근 경기` | Entity DB (matches) |
-| `general_article` | Explainer / concept article | `프리미어리그란` | Static docs |
-| `unknown` | Low-confidence classification | `asdfqwer` | Static docs fallback |
+| Intent | 의미 | 예시 질의 | 검색 경로 |
+|--------|------|-----------|-----------|
+| `entity_info` | 선수·팀·리그 프로필 | `손흥민`, `토트넘` | 정적 문서 + 엔티티 |
+| `live_match` | 실시간 스코어 / 진행 중 경기 | `토트넘 지금 스코어` | Entity DB (live) |
+| `recent_matches` | 최근 경기 기록 | `손흥민 최근 경기` | Entity DB (matches) |
+| `general_article` | 설명·개념 문서 | `프리미어리그란` | 정적 문서 |
+| `unknown` | 낮은 신뢰도 분류 | `asdfqwer` | 정적 문서 fallback |
 
-## API response envelope (v1)
+## API 응답 envelope (v1)
 
 ```json
 {
@@ -40,16 +40,16 @@ Phase B (intent/routing) + Phase C (client cards) baseline.
 }
 ```
 
-Notes:
-- `results` remains for debug/legacy during prototype.
-- `cards` is the primary field for mobile UI.
-- `confidence` is set by the rule baseline and may be updated when LLM refine runs.
-- `entities[].type` is one of: `player`, `team`, `league`, `competition`, `article`, `unknown`.
-- Query understanding is hybrid: rules first; optional Bedrock Claude enrich/refine when `BEDROCK_ENABLED=true`.
+참고:
+- `results`는 프로토타입 기간의 디버그·레거시 필드입니다.
+- 모바일 UI의 주 필드는 `cards`입니다.
+- `confidence`는 규칙 기반 값이 기본이며, LLM refine이 실행되면 갱신될 수 있습니다.
+- `entities[].type`은 `player`, `team`, `league`, `competition`, `article`, `unknown` 중 하나입니다.
+- 질의 이해는 하이브리드입니다. 규칙을 먼저 적용하고, `BEDROCK_ENABLED=true`이면 Bedrock Claude로 보강할 수 있습니다.
 
-## Card types (v1)
+## 카드 유형 (v1)
 
-Common fields for all cards:
+모든 카드의 공통 필드:
 
 ```json
 {
@@ -63,16 +63,14 @@ Common fields for all cards:
 }
 ```
 
-Contract rules:
-- `cards` is a discriminated union keyed by `type`; each card type validates its
-  own `fields` model.
-- IDs are stable source IDs: `doc:{documents.id}`, `entity:{entities.id}`, or
-  `match:{matches.id}`. Result ordering does not change an ID.
-- `match_card.fields` requires `status`, `home_team`, and `away_team`.
+계약 규칙:
+- `cards`는 `type`을 기준으로 하는 discriminated union이며, 카드 유형마다 `fields` 모델이 검증됩니다.
+- ID는 안정적인 소스 ID입니다. `doc:{documents.id}`, `entity:{entities.id}`, `match:{matches.id}`를 사용하며 결과 순서가 바뀌어도 ID는 변하지 않습니다.
+- `match_card.fields`에는 `status`, `home_team`, `away_team`이 필수입니다.
 
 ### `player_card`
 
-Use for player profile queries.
+선수 프로필 질의에 사용합니다.
 
 ```json
 {
@@ -89,7 +87,7 @@ Use for player profile queries.
 
 ### `team_card`
 
-Use for club/team profile queries.
+클럽·팀 프로필 질의에 사용합니다.
 
 ```json
 {
@@ -105,7 +103,7 @@ Use for club/team profile queries.
 
 ### `match_card`
 
-Use for live/recent match queries.
+실시간·최근 경기 질의에 사용합니다.
 
 ```json
 {
@@ -124,13 +122,13 @@ Use for live/recent match queries.
 }
 ```
 
-Prototype note:
-- `live_match` / `recent_matches` read from the `matches` table when team entities resolve.
-- If no match rows (or team not resolved), pipeline falls back to static documents search.
+프로토타입 참고:
+- `live_match` / `recent_matches`는 팀 엔티티가 해석되면 `matches` 테이블을 조회합니다.
+- 경기 행이 없거나 팀이 해석되지 않으면 정적 문서 검색으로 fallback합니다.
 
 ### `article_card`
 
-Use for general knowledge pages.
+일반 지식 페이지에 사용합니다.
 
 ```json
 {
@@ -143,7 +141,7 @@ Use for general knowledge pages.
 }
 ```
 
-## Routing rules (prototype)
+## 라우팅 규칙 (프로토타입)
 
 ```
 if intent == live_match:
@@ -154,40 +152,38 @@ else:
     route = static_documents
 ```
 
-For `entity_info` on the static route:
+정적 경로의 `entity_info` 처리:
 
-1. Look up `entities` / `entity_aliases` first (`meta.sources` → `entities`)
-2. If empty, fall back to `documents` FTS (`postgres_documents`)
+1. `entities` / `entity_aliases`를 먼저 조회 (`meta.sources` → `entities`)
+2. 결과가 없으면 `documents` FTS로 fallback (`postgres_documents`)
 
-## Mapping from current DB docs
+## 현재 DB 문서 매핑
 
-Current `documents` table maps to cards like this:
+현재 `documents` 테이블은 다음과 같이 카드로 매핑됩니다.
 
-| `doc_type` | Card type |
+| `doc_type` | 카드 유형 |
 |------------|-----------|
 | `player` | `player_card` |
 | `team` | `team_card` |
 | `match` | `match_card` |
-| `league`, `competition` | `article_card` (temporary) |
-| `article` (default) | `article_card` |
+| `league`, `competition` | `article_card` (임시) |
+| `article` (기본값) | `article_card` |
 
-Temporary rule:
-- Until entity extraction improves, non-player/team/match docs use `article_card`.
-- Player/team card `fields` are enriched from snippet heuristics today; Phase D
-  moves structured fields onto `entities` (see `docs/entity-db.md`).
-- `live_match` / `recent_matches` use `matches` joined by team `entity_id` (Phase E).
+임시 규칙:
+- 엔티티 추출이 개선되기 전까지 player/team/match가 아닌 문서는 `article_card`를 사용합니다.
+- 선수·팀 카드의 `fields`는 현재 발췌 텍스트 휴리스틱으로 채우며, Phase D에서는 `entities`의 구조화 필드로 옮깁니다 (`docs/entity-db.md` 참고).
+- `live_match` / `recent_matches`는 팀 `entity_id`로 join한 `matches`를 사용합니다 (Phase E).
 
-## Client rendering contract
+## 클라이언트 렌더링 계약
 
-- UI should switch by `card.type`, not by free-text title.
-- Render up to N cards (default N=5) in server order.
-- `summary` is required; detailed fields are optional.
-- If `fields.status == "live"`, show live badge in match card.
-- Phase F (optional): when `AI_SUMMARY_ENABLED=true`, profile/article card summaries may be
-  LLM-generated from retrieved context; `meta.sources` may include `ai_summary`.
+- UI는 자유 텍스트 제목이 아니라 `card.type`으로 분기합니다.
+- 서버가 반환한 순서대로 최대 N개(기본 5개) 카드를 렌더링합니다.
+- `summary`는 필수이고, 상세 `fields`는 선택입니다.
+- `fields.status == "live"`이면 match 카드에 live 뱃지를 표시합니다.
+- Phase F(선택): `AI_SUMMARY_ENABLED=true`이면 프로필·문서 카드 요약이 검색 컨텍스트 기반 LLM 생성일 수 있으며, `meta.sources`에 `ai_summary`가 포함될 수 있습니다.
 
-## Versioning
+## 버전 관리
 
-- `meta.schema_version = "v1"` for this prototype.
-- Additive changes only (new card fields/types) in v1.x.
-- Breaking changes require `v2`.
+- 이 프로토타입의 `meta.schema_version`은 `"v1"`입니다.
+- v1.x에서는 필드·유형 추가만 허용합니다.
+- 호환이 깨지는 변경은 `v2`가 필요합니다.

@@ -2,6 +2,8 @@
 
 sports-search API를 배포하거나 데모하기 전의 최소 런북입니다.
 
+> `Phase G`는 운영·평가 단계 표기입니다. A–G 전체는 [roadmap.md](roadmap.md)를 참고하세요.
+
 ## 배포 전
 
 - [ ] PostgreSQL 연결 가능 (`.env` 또는 EB env의 `DATABASE_URL`)

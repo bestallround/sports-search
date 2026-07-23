@@ -1,6 +1,8 @@
-# Entity DB (Phase D) + Match 초안 (Phase E)
+# Entity DB (Phase D) + Match (Phase E)
 
 sports-search용 검색 지향 스키마입니다. 이 서비스를 위해 설계했으며, 다른 앱의 기존 라이브·스코어 테이블을 재사용하지 않습니다.
+
+> `Phase D` / `Phase E`는 구현 순서 표기입니다. 현재 상태와 전체 로드맵은 [roadmap.md](roadmap.md)를 참고하세요.
 
 ## 목표
 

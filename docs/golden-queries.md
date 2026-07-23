@@ -1,6 +1,6 @@
 # 골든 쿼리 (프로토타입 v1)
 
-Phase B + C용 수동 평가 세트입니다.
+Phase B + C용 수동 평가 세트입니다. A–G 전체는 [roadmap.md](roadmap.md)를 참고하세요.
 
 다음을 확인합니다.
 1. intent 분류

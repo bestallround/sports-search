@@ -85,6 +85,7 @@ A 정적 검색 end-to-end
 
 | 문서 | Phase 표기 | 로드맵 |
 |------|------------|--------|
+| [design-decisions.md](design-decisions.md) | 횡단 | 핵심 설계 이유 (파이프라인·DB·ingest·카드·LLM·평가) |
 | [search-response-schema.md](search-response-schema.md) | B + C | 질문 이해·카드 계약 |
 | [golden-queries.md](golden-queries.md) | B + C (평가) | 품질 게이트, G와도 연결 |
 | [entity-db.md](entity-db.md) | D + E | 엔티티·경기 스키마 |

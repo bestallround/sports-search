@@ -503,6 +503,7 @@ tests/                    단위·PostgreSQL 통합 테스트
 ## 관련 문서
 
 - [로드맵 (Phase A–G)](docs/roadmap.md) — 단계 의미와 현재 상태
+- [설계 결정](docs/design-decisions.md) — 왜 그렇게 설계했는지
 - [검색 응답 스키마](docs/search-response-schema.md)
 - [Entity DB 설계](docs/entity-db.md)
 - [골든 쿼리](docs/golden-queries.md)

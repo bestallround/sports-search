@@ -118,7 +118,7 @@ eb init sports-search \
 |------|------|
 | `Procfile` | gunicorn + uvicorn worker (포트 8000) |
 | `application.py` | ASGI 진입점 (`PYTHONPATH=src`) |
-| `.ebextensions/01_healthcheck.config` | ALB health check `/health` |
+| `.ebextensions/01_healthcheck.config` | 인스턴스 health check `/health` |
 | `.platform/hooks/postdeploy/01_bootstrap.sh` | 배포 시 데모 시드 |
 | `.ebignore` | `.venv`, 큰 위키 dump 제외 |
 
@@ -126,9 +126,12 @@ eb init sports-search \
 
 ```bash
 eb create sports-search-prod \
+  --single \
   --instance-type t3.micro \
   --envvars "DATABASE_URL=${DATABASE_URL},APP_ENV=production,SEARCH_LOGGING_ENABLED=true"
 ```
+
+`--single`로 **SingleInstance** 환경(로드 밸런서 없음)을 만듭니다.
 
 선택적 Bedrock (인스턴스 역할에 `AmazonBedrockFullAccess` 또는 범위 제한된 invoke 정책 연결):
 
@@ -189,8 +192,8 @@ PYTHONPATH=src python scripts/ingest_api_football.py \
 
 ## 비용 / 제약 (포트폴리오 데모)
 
-- **EB** `t3.micro` + **RDS** `db.t4g.micro`: 저비용. 데모하지 않을 때는 중지·삭제하세요.
-- Single-AZ RDS이며 프로토타입에서는 autoscaling이 없습니다.
+- **EB** SingleInstance `t3.micro` + **RDS** `db.t4g.micro`: 저비용. 데모하지 않을 때는 중지·삭제하세요.
+- Single-AZ RDS이며 SingleInstance라 autoscaling·ALB가 없습니다.
 - `/search`에 인증 / rate limiting이 없습니다.
 - Bedrock을 켜면 요청당 LLM 비용이 발생합니다.
 - 데모 데이터는 소규모입니다. 전체 위키 import는 로컬 전용입니다.

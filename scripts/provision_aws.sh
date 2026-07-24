@@ -83,6 +83,7 @@ fi
 if ! eb status sports-search-prod &>/dev/null; then
   echo "Creating EB environment sports-search-prod..."
   eb create sports-search-prod \
+    --single \
     --instance-type t3.micro \
     --envvars "DATABASE_URL=${DATABASE_URL},APP_ENV=production,SEARCH_LOGGING_ENABLED=true"
 else

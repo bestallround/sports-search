@@ -1,4 +1,5 @@
 .venv/
+.tmp_*/
 .git/
 .cursor/
 .pytest_cache/

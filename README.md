@@ -17,7 +17,7 @@ FastAPI와 PostgreSQL을 기반으로 하며, 검색 과정을 다음 네 단계
 - 상태 확인: http://sports-search-prod.eba-aidt36us.ap-northeast-2.elasticbeanstalk.com/health
 - Swagger API 문서: http://sports-search-prod.eba-aidt36us.ap-northeast-2.elasticbeanstalk.com/docs
 
-> 배포 환경을 운영하지 않는 기간에는 접속할 수 없습니다. 데모를 다시 배포한 뒤 위 주소의 동작 상태를 확인할 예정입니다.
+> 배포 환경을 중지·삭제한 기간에는 접속할 수 없습니다.
 
 ## 주요 기능
 

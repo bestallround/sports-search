@@ -1,6 +1,7 @@
 const form = document.querySelector("#search-form");
 const input = document.querySelector("#search-input");
 const searchButton = document.querySelector("#search-button");
+const aiSummarySwitch = document.querySelector("#ai-summary-switch");
 const resultSection = document.querySelector("#result-section");
 const resultTitle = document.querySelector("#result-title");
 const metaList = document.querySelector("#meta-list");
@@ -10,6 +11,7 @@ const emptyState = document.querySelector("#empty-state");
 const errorMessage = document.querySelector("#error-message");
 const rawResponse = document.querySelector("#raw-response");
 const rawJson = document.querySelector("#raw-json");
+const AI_SUMMARY_STORAGE_KEY = "sports-search.ai-summary";
 
 const TYPE_LABELS = {
   player_card: "PLAYER",
@@ -185,7 +187,15 @@ function renderCard(card, index) {
   }
   article.append(topLine);
   article.append(createElement("h3", "", card.title || "제목 없음"));
-  article.append(createElement("p", "card-summary", card.summary || "요약 정보가 없습니다."));
+
+  const summaryBlock = createElement("div", "card-summary-block");
+  if (card.ai_summarized) {
+    summaryBlock.append(createElement("span", "ai-summary-badge", "AI 요약"));
+  }
+  summaryBlock.append(
+    createElement("p", "card-summary", card.summary || "요약 정보가 없습니다."),
+  );
+  article.append(summaryBlock);
 
   const fields = card.fields && typeof card.fields === "object" ? card.fields : {};
   if (type === "match_card") {
@@ -236,6 +246,45 @@ function apiErrorMessage(payload, status) {
   return `검색 요청에 실패했습니다. (${status})`;
 }
 
+function isAiSummaryEnabled() {
+  return Boolean(aiSummarySwitch?.checked);
+}
+
+function syncAiSummarySwitch() {
+  if (!aiSummarySwitch) return;
+  aiSummarySwitch.setAttribute(
+    "aria-checked",
+    aiSummarySwitch.checked ? "true" : "false",
+  );
+  try {
+    localStorage.setItem(
+      AI_SUMMARY_STORAGE_KEY,
+      aiSummarySwitch.checked ? "1" : "0",
+    );
+  } catch {
+    // Ignore storage failures (private mode, quota, etc.).
+  }
+}
+
+function restoreAiSummarySwitch() {
+  if (!aiSummarySwitch) return;
+  try {
+    const saved = localStorage.getItem(AI_SUMMARY_STORAGE_KEY);
+    if (saved === "1") aiSummarySwitch.checked = true;
+    if (saved === "0") aiSummarySwitch.checked = false;
+  } catch {
+    // Keep default (off).
+  }
+  syncAiSummarySwitch();
+}
+
+function buildSearchUrl(query) {
+  const params = new URLSearchParams();
+  params.set("q", query);
+  if (isAiSummaryEnabled()) params.set("ai_summary", "1");
+  return `?${params.toString()}`;
+}
+
 async function performSearch(query) {
   activeRequest?.abort();
   const request = new AbortController();
@@ -249,7 +298,10 @@ async function performSearch(query) {
     const response = await fetch("/search", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query }),
+      body: JSON.stringify({
+        query,
+        ai_summary: isAiSummaryEnabled(),
+      }),
       signal: request.signal,
     });
     const payload = await response.json().catch(() => null);
@@ -258,7 +310,7 @@ async function performSearch(query) {
       throw new Error("API 응답 형식을 확인할 수 없습니다.");
     }
     renderResponse(payload);
-    history.replaceState(null, "", `?q=${encodeURIComponent(query)}`);
+    history.replaceState(null, "", buildSearchUrl(query));
   } catch (error) {
     if (error.name === "AbortError") return;
     errorMessage.textContent =
@@ -277,6 +329,8 @@ form.addEventListener("submit", (event) => {
   if (query) performSearch(query);
 });
 
+aiSummarySwitch?.addEventListener("change", syncAiSummarySwitch);
+
 document.querySelectorAll(".suggestion").forEach((button) => {
   button.addEventListener("click", () => {
     const query = button.dataset.query;
@@ -285,7 +339,14 @@ document.querySelectorAll(".suggestion").forEach((button) => {
   });
 });
 
-const initialQuery = new URLSearchParams(location.search).get("q")?.trim();
+restoreAiSummarySwitch();
+
+const initialParams = new URLSearchParams(location.search);
+if (initialParams.get("ai_summary") === "1" && aiSummarySwitch) {
+  aiSummarySwitch.checked = true;
+  syncAiSummarySwitch();
+}
+const initialQuery = initialParams.get("q")?.trim();
 if (initialQuery) {
   input.value = initialQuery.slice(0, 500);
   performSearch(input.value);

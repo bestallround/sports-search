@@ -15,6 +15,10 @@ async def search(
     body: SearchRequest,
     session: AsyncSession = Depends(get_session),
 ) -> SearchResponse:
-    response = await _pipeline.search(session, body.query)
+    response = await _pipeline.search(
+        session,
+        body.query,
+        ai_summary=body.ai_summary,
+    )
     await log_search(session, response)
     return response

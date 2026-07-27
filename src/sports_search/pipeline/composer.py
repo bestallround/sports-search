@@ -28,6 +28,7 @@ def _build_card(
     item: SearchResultItem,
     *,
     summary: str,
+    ai_summarized: bool = False,
 ) -> SearchCard:
     common = {
         "id": item.id,
@@ -35,6 +36,7 @@ def _build_card(
         "summary": summary,
         "source_url": item.url,
         "score": item.score,
+        "ai_summarized": ai_summarized,
         "fields": enrich_card_fields(item),
     }
     card_type = _map_doc_type_to_card_type(item.doc_type)
@@ -65,6 +67,7 @@ class ResultComposer:
             _build_card(
                 item,
                 summary=ai_summaries.get(index) or item.snippet,
+                ai_summarized=index in ai_summaries,
             )
             for index, item in enumerate(results[:MAX_CARDS])
         ]

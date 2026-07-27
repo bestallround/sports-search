@@ -8,8 +8,8 @@
       content="자연어로 선수, 팀, 리그와 경기 정보를 찾는 Sports Search 데모"
     />
     <title>Sports Search — Demo</title>
-    <link rel="stylesheet" href="/static/styles.css" />
-    <script src="/static/app.js" defer></script>
+    <link rel="stylesheet" href="/static/styles.css?v=ai-summary-badge-1" />
+    <script src="/static/app.js?v=ai-summary-badge-1" defer></script>
   </head>
   <body>
     <div class="page-shell">
@@ -63,6 +63,24 @@
                   <path d="M4 10h12M11 5l5 5-5 5"></path>
                 </svg>
               </button>
+            </div>
+
+            <div class="ai-summary-toggle">
+              <label class="switch" for="ai-summary-switch">
+                <input
+                  id="ai-summary-switch"
+                  type="checkbox"
+                  role="switch"
+                  aria-checked="false"
+                />
+                <span class="switch-track" aria-hidden="true">
+                  <span class="switch-thumb"></span>
+                </span>
+                <span class="switch-copy">
+                  <strong>AI 요약</strong>
+                  <span>카드 요약을 Bedrock으로 생성합니다 (질의 이해 LLM과 별개)</span>
+                </span>
+              </label>
             </div>
           </form>
 

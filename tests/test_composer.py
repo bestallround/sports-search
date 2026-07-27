@@ -84,6 +84,29 @@ def test_composer_uses_ai_summary_when_available() -> None:
     )
 
     assert response.cards[0].summary == "generated"
+    assert response.cards[0].ai_summarized is True
+
+
+def test_composer_marks_snippet_summary_as_not_ai() -> None:
+    understood = UnderstoodQuery(original_query="손흥민")
+    result = SearchResultItem(
+        id="doc:1",
+        title="손흥민",
+        snippet="original",
+        score=1.0,
+        doc_type="player",
+    )
+
+    response = ResultComposer().compose(
+        understood,
+        [result],
+        route="static_documents",
+        sources=["entities"],
+        took_ms=1,
+    )
+
+    assert response.cards[0].summary == "original"
+    assert response.cards[0].ai_summarized is False
 
 
 def test_discriminated_card_schema_rejects_invalid_match_fields() -> None:

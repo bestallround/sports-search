@@ -22,8 +22,13 @@ class AiSummaryService:
         self,
         results: list[SearchResultItem],
         understood: UnderstoodQuery,
+        *,
+        enabled: bool = False,
     ) -> dict[int, str]:
-        if not settings.ai_summary_enabled:
+        # Request/UI flag only. AI_SUMMARY_ENABLED is not used as a silent fallback
+        # (that made "toggle off" still summarize when the field was omitted/null).
+        # Independent of BEDROCK_ENABLED (query understanding).
+        if not enabled:
             return {}
 
         eligible: list[tuple[int, SearchResultItem]] = []

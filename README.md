@@ -375,9 +375,19 @@ AWS 기본 credential chain을 사용합니다. Bedrock 호출에 실패하면 �
 ## 선택 기능: AI 카드 요약
 
 검색 결과의 제목·발췌·필드를 근거로 한국어 카드 요약을 생성합니다.
+데모 UI(`/`)의 **AI 요약** 스위치로 요청마다 on/off 할 수 있습니다.
+질의 이해용 `BEDROCK_ENABLED`와는 완전히 별개입니다 — AI 요약을 켜도 Claude 질의 이해는 켜지지 않습니다.
+
+```bash
+# UI 스위치와 동일: 요청 본문으로 제어 (기본값 false = off)
+curl -s -X POST http://localhost:8000/search \
+  -H 'Content-Type: application/json' \
+  -d '{"query": "손흥민", "ai_summary": true}'
+```
 
 ```dotenv
-AI_SUMMARY_ENABLED=true
+# 타임아웃·모델 등 튜닝용. on/off 게이트는 요청의 ai_summary 가 담당합니다.
+# AI_SUMMARY_ENABLED 는 레거시이며 요청 게이트로는 더 이상 쓰지 않습니다.
 BEDROCK_REGION=ap-northeast-2
 BEDROCK_MODEL_ID=anthropic.claude-3-haiku-20240307-v1:0
 ```

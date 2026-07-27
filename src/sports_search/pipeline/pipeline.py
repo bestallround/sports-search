@@ -37,8 +37,15 @@ class SearchPipeline:
     def _wants_entity_profile(self, intent: str) -> bool:
         return intent == "entity_info"
 
-    async def search(self, session: AsyncSession, query: str) -> SearchResponse:
+    async def search(
+        self,
+        session: AsyncSession,
+        query: str,
+        *,
+        ai_summary: bool = False,
+    ) -> SearchResponse:
         started = time.perf_counter()
+        # Query understanding stays on BEDROCK_ENABLED only — never on ai_summary.
         understood = await self.query_understanding.analyze(query)
         route = self.router.route(understood)
         sources: list[str] = []
@@ -61,7 +68,11 @@ class SearchPipeline:
                 sources.append("postgres_documents")
 
         ranked = await self.reranker.rerank(candidates, understood)
-        summaries = await self.summary_service.summarize(ranked, understood)
+        summaries = await self.summary_service.summarize(
+            ranked,
+            understood,
+            enabled=ai_summary,
+        )
         if summaries:
             sources.append("ai_summary")
         took_ms = int((time.perf_counter() - started) * 1000)

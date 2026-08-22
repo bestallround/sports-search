@@ -24,7 +24,7 @@ FastAPI와 PostgreSQL을 기반으로 하며, 검색 과정을 다음 네 단계
 - PostgreSQL FTS와 `pg_trgm`을 이용한 한국어 스포츠 문서 검색
 - 검색 의도 분류: 선수·팀 정보, 실시간 경기, 최근 경기, 일반 문서
 - 의도에 따른 정적 문서·엔티티·경기 검색 경로 분기
-- 모바일 클라이언트용 `player_card`, `team_card`, `match_card`, `article_card`
+- 클라이언트용 `player_card`, `team_card`, `match_card`, `article_card`
 - Wikipedia XML 변환 및 JSONL 적재
 - 선수·팀 엔티티와 별칭 구조화
 - JSONL 및 API-Football 기반 경기 데이터 적재
